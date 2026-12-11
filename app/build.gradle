@@ -5,12 +5,12 @@ def getGitHash = providers.exec {
 }.standardOutput.asText.get().strip()
 
 android {
-    buildToolsVersion = rootProject.ext.buildToolsVersion
+    compileSdk = new BigDecimal(libs.versions.compileSdk.get())
+    buildToolsVersion = libs.versions.buildToolsVersion.get()
     namespace = 'org.runnerup'
-
     compileOptions {
-        sourceCompatibility = JavaVersion.toVersion("17")
-        targetCompatibility = JavaVersion.toVersion("17")
+        sourceCompatibility = JavaVersion.toVersion(libs.versions.java.version.get())
+        targetCompatibility = JavaVersion.toVersion(libs.versions.java.version.get())
     }
 
     sourceSets {
@@ -46,9 +46,9 @@ android {
         latest {
             dimension = "all"
             // multidexing support, min play support
-            minSdk = rootProject.ext.minSdk
-            compileSdk = rootProject.ext.compileSdk
-            targetSdk = rootProject.ext.targetSdk
+            minSdk = libs.versions.minSdk.get().toInteger()
+            compileSdk = new BigDecimal(libs.versions.compileSdk.get())
+            targetSdk = new BigDecimal(libs.versions.targetSdk.get())
             versionName = rootProject.ext.versionName
             versionCode = rootProject.ext.latestBaseVersionCode + rootProject.ext.versionCode
         }
@@ -155,33 +155,33 @@ dependencies {
     implementation project(':common')
     implementation project(':hrdevice')
 
-    implementation "androidx.annotation:annotation:${rootProject.ext.annotation_version}"
-    implementation "androidx.appcompat:appcompat:${rootProject.ext.appcompat_version}"
-    implementation "androidx.preference:preference:${rootProject.ext.preference_version}"
-    implementation "androidx.viewpager2:viewpager2:1.1.0"
-    implementation "androidx.constraintlayout:constraintlayout:2.2.2"
-    implementation "androidx.core:core-location-altitude:1.0.1"
-    implementation "androidx.core:core:1.19.1"
+    implementation libs.annotation
+    implementation libs.appcompat
+    implementation libs.preference
+    implementation libs.viewpager2
+    implementation libs.constraintlayout
+    implementation libs.core.location.altitude
+    implementation libs.core
 
-    latestImplementation "com.google.android.material:material:1.14.0"
+    latestImplementation libs.material
     if (rootProject.ext.enableWear) {
-        latestImplementation "com.google.android.gms:play-services-wearable:${rootProject.ext.googlePlayServicesWearableVersion}"
+        latestImplementation libs.play.services.wearable
     }
 
-    implementation "com.squareup.okhttp3:okhttp:5.5.1"
+    implementation libs.okhttp
     if (rootProject.ext.allowNonFree) {
         // MapBox uses telemetry, without Play there may be exceptions from mapbox (OK to ignore)
-        latestImplementation "com.google.android.gms:play-services-location:${rootProject.ext.googlePlayServicesVersion}"
+        latestImplementation libs.play.services.location
     }
     if (rootProject.ext.mapboxEnabled) {
-        latestImplementation 'com.mapbox.maps:android-ndk27:11.32.1'
+        latestImplementation libs.mapbox.maps
     } else {
-        implementation 'org.osmdroid:osmdroid-android:6.1.20'
+        implementation libs.osmdroid
     }
-    latestImplementation("com.github.PhilJay.MPAndroidChart:MPChartLib:v4.0.1")
+    latestImplementation(libs.mpchartlib)
 
-    testImplementation "junit:junit:${rootProject.ext.junitVersion}"
-    testImplementation "org.mockito:mockito-core:${rootProject.ext.mockitoVersion}"
+    testImplementation libs.junit
+    testImplementation libs.mockito.core
 }
 
 def props = new Properties()

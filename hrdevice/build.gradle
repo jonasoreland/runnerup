@@ -5,12 +5,12 @@ version = "1.0"
 
 android {
     namespace = 'org.runnerup.hr'
-    compileSdk = rootProject.ext.compileSdk
-    buildToolsVersion = rootProject.ext.buildToolsVersion
+    compileSdk = new BigDecimal(libs.versions.compileSdk.get())
+    buildToolsVersion = libs.versions.buildToolsVersion.get()
 
     compileOptions {
-        sourceCompatibility = JavaVersion.toVersion("17")
-        targetCompatibility = JavaVersion.toVersion("17")
+        sourceCompatibility = JavaVersion.toVersion(libs.versions.java.version.get())
+        targetCompatibility = JavaVersion.toVersion(libs.versions.java.version.get())
     }
 
     sourceSets {
@@ -37,8 +37,8 @@ android {
         abortOnError = true
     }
     defaultConfig {
-        minSdk = rootProject.ext.minSdk
-        targetSdk = rootProject.ext.targetSdk
+        minSdk = libs.versions.minSdk.get().toInteger()
+        targetSdk = new BigDecimal(libs.versions.targetSdk.get())
 
         if (rootProject.ext.antPlusLibName) {
             buildConfigField 'Boolean', 'ANTPLUS_ENABLED', "true"
@@ -60,8 +60,8 @@ repositories {
 }
 
 dependencies {
-    implementation "androidx.appcompat:appcompat:${rootProject.ext.appcompat_version}"
-    implementation "androidx.preference:preference:${rootProject.ext.preference_version}"
+    implementation libs.appcompat
+    implementation libs.preference
 
     if (rootProject.ext.antPlusLibName) {
         implementation "local:${rootProject.ext.antPlusLibName}:1.0@aar"

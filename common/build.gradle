@@ -2,17 +2,17 @@ apply plugin: 'com.android.library'
 
 android {
     namespace = 'org.runnerup'
-    compileSdk = rootProject.ext.compileSdk
-    buildToolsVersion = rootProject.ext.buildToolsVersion
+    compileSdk = new BigDecimal(libs.versions.compileSdk.get())
+    buildToolsVersion = libs.versions.buildToolsVersion.get()
 
     compileOptions {
-        sourceCompatibility = JavaVersion.toVersion("17")
-        targetCompatibility = JavaVersion.toVersion("17")
+        sourceCompatibility = JavaVersion.toVersion(libs.versions.java.version.get())
+        targetCompatibility = JavaVersion.toVersion(libs.versions.java.version.get())
     }
 
     defaultConfig {
-        minSdk = rootProject.ext.minSdk
-        targetSdk = rootProject.ext.targetSdk
+        minSdk = libs.versions.minSdk.get().toInteger()
+        targetSdk = new BigDecimal(libs.versions.targetSdk.get())
         // Default, needed by test
         buildConfigField ('String', 'applicationIdFull', '"' + rootProject.ext.applicationId + '"')
     }
@@ -70,16 +70,16 @@ repositories {
 }
 
 dependencies {
-    implementation "androidx.annotation:annotation:${rootProject.ext.annotation_version}"
+    implementation libs.annotation
 
-    testImplementation 'org.hamcrest:hamcrest:3.0'
-    testImplementation "junit:junit:${rootProject.ext.junitVersion}"
-    testImplementation "org.mockito:mockito-core:${rootProject.ext.mockitoVersion}"
+    testImplementation libs.hamcrest
+    testImplementation libs.junit
+    testImplementation libs.mockito.core
 
     if (rootProject.ext.enableWear) {
-        implementation "com.google.android.support:wearable:${rootProject.ext.googleWearVersion}"
-        compileOnly "com.google.android.wearable:wearable:${rootProject.ext.googleWearVersion}"
+        implementation libs.support.wearable
+        compileOnly libs.google.wearable
 
-        implementation "com.google.android.gms:play-services-wearable:${rootProject.ext.googlePlayServicesWearableVersion}"
+        implementation libs.play.services.wearable
     }
 }
