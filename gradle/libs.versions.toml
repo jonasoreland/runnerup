@@ -1,0 +1,63 @@
+[versions]
+activity = "1.13.0"
+annotation = "1.11.0"
+appcompat = "1.8.0"
+# also .github/workflows/actions.yml
+buildToolsVersion = '37.0.0'
+constraintlayout = "2.2.2"
+core = "1.19.1"
+coreLocationAltitude = "1.0.1"
+diffplugSpotless = "8.12.0"
+fragment = "1.9.1"
+gradle = "9.5.3"
+googlePlayServices = "21.4.0"
+googlePlayServicesWearable = "20.0.1"
+googleWear = "2.9.0"
+hamcrest = "3.0"
+junit = "4.13.2"
+material = "1.14.0"
+mapboxMaps = "11.32.1"
+mockitoCore = "5.25.0"
+mpchartlib = "v4.0.1"
+okhttp = "5.5.1"
+osmdroid = "6.1.20"
+preference = "1.2.1"
+viewpager2 = "1.1.0"
+wear = "1.4.0"
+wearOngoing = "1.1.1"
+wearableVersion = "2.9.0"
+# also .github/workflows/actions.yml
+compileSdk = "37.1"
+minSdk = "24"
+targetSdk = "37.1"
+java_version = "17"
+
+[libraries]
+activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
+annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
+appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
+core = { group = "androidx.core", name = "core", version.ref = "core" }
+core-location-altitude = { group = "androidx.core", name = "core-location-altitude", version.ref = "coreLocationAltitude" }
+fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
+gradle = { group = "com.android.tools.build", name = "gradle", version.ref = "gradle" }
+google-wearable = { group = "com.google.android.wearable", name = "wearable", version.ref = "wearableVersion" }
+hamcrest = { module = "org.hamcrest:hamcrest", version.ref = "hamcrest" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+mapbox-maps = { group = "com.mapbox.maps", name = "android-ndk27", version.ref = "mapboxMaps" }
+mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockitoCore" }
+mpchartlib = { group = "com.github.PhilJay.MPAndroidChart", name = "MPChartLib", version.ref = "mpchartlib" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+osmdroid = { group = "org.osmdroid", name = "osmdroid-android", version.ref = "osmdroid" }
+play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "googlePlayServices" }
+play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "googlePlayServicesWearable" }
+preference = { group = "androidx.preference", name = "preference", version.ref = "preference" }
+support-wearable = { group = "com.google.android.support", name = "wearable", version.ref = "googleWear" }
+viewpager2 = { group = "androidx.viewpager2", name = "viewpager2", version.ref = "viewpager2" }
+wear = { group = "androidx.wear", name = "wear", version.ref = "wear" }
+wear-ongoing = { group = "androidx.wear", name = "wear-ongoing", version.ref = "wearOngoing" }
+ant-plus = { group = "local", name = "antpluginlib_3-9-0", version = "1.0" }
+
+[plugins]
+diffplug-spotless = { id = "com.diffplug.spotless", version.ref = "diffplugSpotless" }

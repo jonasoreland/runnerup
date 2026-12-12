@@ -2,17 +2,17 @@ apply plugin: 'com.android.application'
 
 android {
     namespace = 'org.runnerup'
-    compileSdk = rootProject.ext.compileSdk
-    buildToolsVersion = rootProject.ext.buildToolsVersion
+    compileSdk = new BigDecimal(libs.versions.compileSdk.get())
+    buildToolsVersion = libs.versions.buildToolsVersion.get()
 
     compileOptions {
-        sourceCompatibility = JavaVersion.toVersion("17")
-        targetCompatibility = JavaVersion.toVersion("17")
+        sourceCompatibility = JavaVersion.toVersion(libs.versions.java.version.get())
+        targetCompatibility = JavaVersion.toVersion(libs.versions.java.version.get())
     }
 
     defaultConfig {
         minSdk = 25
-        targetSdk = rootProject.ext.targetSdk
+        targetSdk = new BigDecimal(libs.versions.targetSdk.get())
         versionName = rootProject.ext.versionName
         versionCode = rootProject.ext.latestBaseVersionCode + rootProject.ext.versionCode + 1
         applicationId = rootProject.ext.applicationId
@@ -62,20 +62,21 @@ repositories {
 dependencies {
     implementation project(':common')
 
-    implementation "androidx.annotation:annotation:${rootProject.ext.annotation_version}"
+    implementation libs.annotation
 
-    implementation "com.google.android.support:wearable:${rootProject.ext.googleWearVersion}"
-    compileOnly "com.google.android.wearable:wearable:${rootProject.ext.googleWearVersion}"
+    implementation libs.support.wearable
+    compileOnly libs.google.wearable
 
-    implementation "com.google.android.gms:play-services-wearable:${rootProject.ext.googlePlayServicesWearableVersion}"
+    implementation libs.play.services.wearable
 
-    implementation "androidx.wear:wear:1.4.0"
-    implementation "androidx.wear:wear-ongoing:1.1.0"
+    implementation libs.wear
+    implementation libs.wear.ongoing
     // Includes LocusIdCompat and new Notification categories for Ongoing Activity.
-    implementation "androidx.core:core:1.19.1"
+    implementation libs.core
 
-    implementation "androidx.activity:activity:1.13.0"
-    implementation "androidx.fragment:fragment:1.9.1"
+    implementation libs.activity
+    implementation libs.fragment
+    implementation libs.appcompat
 }
 
 def props = new Properties()
