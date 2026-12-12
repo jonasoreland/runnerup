@@ -359,6 +359,7 @@ public class SyncManager {
         return;
       case USER_PASS:
       case USER_PASS_URL:
+      case URL_API_KEY:
         askUsernamePassword(l, authMethod);
         return;
       case FILEPERMISSION:
@@ -407,12 +408,26 @@ public class SyncManager {
     final TextView urlInput = view.findViewById(R.id.url_input);
     final TextView tvAuthNotice = view.findViewById(R.id.userpass_textViewAuthNotice);
     final TableRow rowUrl = view.findViewById(R.id.table_row_url);
+    final TableRow rowUsername = view.findViewById(R.id.userpass_table_row1);
+    final TextView passwordLabel = view.findViewById(R.id.password_label);
+    final boolean isApiKey = AuthMethod.URL_API_KEY.equals(authMethod);
     String authConfigStr = sync.getAuthConfig();
     final JSONObject authConfig = newObj(authConfigStr);
-    String username = authConfig != null ? authConfig.optString("username", "") : null;
-    String password = authConfig != null ? authConfig.optString("password", "") : null;
-    tv1.setText(username);
-    tv2.setText(password);
+    if (isApiKey) {
+      rowUsername.setVisibility(View.GONE);
+      passwordLabel.setText(org.runnerup.common.R.string.API_key);
+      tv2.setHint(org.runnerup.common.R.string.API_key);
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        tv2.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+      }
+      cb.setText(org.runnerup.common.R.string.Show_API_key);
+      tv2.setText(authConfig != null ? authConfig.optString("api_key", "") : null);
+    } else {
+      String username = authConfig != null ? authConfig.optString("username", "") : null;
+      String password = authConfig != null ? authConfig.optString("password", "") : null;
+      tv1.setText(username);
+      tv2.setText(password);
+    }
     cb.setOnCheckedChangeListener(
         (buttonView, isChecked) ->
             tv2.setInputType(
@@ -424,7 +439,7 @@ public class SyncManager {
     } else {
       tvAuthNotice.setVisibility(View.GONE);
     }
-    if (AuthMethod.USER_PASS_URL.equals(authMethod)) {
+    if (AuthMethod.USER_PASS_URL.equals(authMethod) || isApiKey) {
       rowUrl.setVisibility(View.VISIBLE);
       String url = authConfig.optString(DB.ACCOUNT.URL);
       if (url == null || url.isEmpty()) {
@@ -446,9 +461,15 @@ public class SyncManager {
             (dialog, which) -> {
               try {
                 //noinspection ConstantConditions
-                authConfig.put("username", tv1.getText());
-                authConfig.put("password", tv2.getText());
-                if (authMethod == AuthMethod.USER_PASS_URL) {
+                if (isApiKey) {
+                  authConfig.put("api_key", tv2.getText().toString().trim());
+                  // A new key is untested until the next sync.
+                  authConfig.remove("hasCorrectConfig");
+                } else {
+                  authConfig.put("username", tv1.getText());
+                  authConfig.put("password", tv2.getText());
+                }
+                if (authMethod == AuthMethod.USER_PASS_URL || isApiKey) {
                   authConfig.put(DB.ACCOUNT.URL, urlInput.getText());
                 }
               } catch (JSONException e) {

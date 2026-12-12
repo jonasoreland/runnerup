@@ -23,8 +23,10 @@ import android.database.sqlite.SQLiteDatabase;
 import android.text.TextUtils;
 import android.util.Log;
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
+import java.io.IOException;
 import java.io.StringWriter;
-import okhttp3.FormBody;
+import okhttp3.Call;
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
 import okhttp3.OkHttpClient;
@@ -38,26 +40,25 @@ import org.runnerup.common.util.Constants;
 import org.runnerup.db.PathSimplifier;
 import org.runnerup.export.format.ExportOptions;
 import org.runnerup.export.format.GPX;
+import org.runnerup.util.Encryption;
 import org.runnerup.util.FileNameHelper;
 import org.runnerup.workout.FileFormats;
 import org.runnerup.workout.Sport;
 
+/** Uploads to Endurain with an API key that needs only the {@code activities:upload} scope. */
 public class EndurainSynchronizer extends DefaultSynchronizer {
 
   public static final String NAME = "Endurain";
 
-  private static final String TOKEN_URL_PATH = "/api/v1/auth/login";
-  private static final String UPLOAD_URL_PATH = "/api/v1/activities/create/upload";
+  private static final String UPLOAD_URL_PATH = "/api/v1/activities/upload";
+  private static final String API_KEY_HEADER = "X-API-Key";
 
   private long id = 0;
 
   private PathSimplifier simplifier;
-  private String username;
-  private String password;
   private String url;
+  private String apiKey;
   private boolean hasCorrectConfig;
-
-  private String access_token = null;
 
   public EndurainSynchronizer() {
     super();
@@ -92,16 +93,22 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
     return R.drawable.service_endurain;
   }
 
+  @StringRes
+  @Override
+  public int getAuthNotice() {
+    return org.runnerup.common.R.string.Endurain_auth_notice;
+  }
+
   @Override
   public void init(ContentValues config) {
     id = config.getAsLong("_id");
-    String authToken = config.getAsString(Constants.DB.ACCOUNT.AUTH_CONFIG);
-    if (authToken != null) {
+    String authConfig = config.getAsString(Constants.DB.ACCOUNT.AUTH_CONFIG);
+    if (authConfig != null) {
       try {
-        JSONObject tmp = new JSONObject(authToken);
-        username = tmp.optString("username", null);
-        password = tmp.optString("password", null);
-        url = tmp.optString("url", null);
+        JSONObject tmp = new JSONObject(authConfig);
+        // Accounts saved with username/password have no api_key, so the next sync asks for one.
+        url = normalizeUrl(tmp.optString(Constants.DB.ACCOUNT.URL, null));
+        apiKey = tmp.optString("api_key", null);
         hasCorrectConfig = tmp.optBoolean("hasCorrectConfig", false);
       } catch (JSONException e) {
         e.printStackTrace();
@@ -109,9 +116,24 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
     }
   }
 
+  static String normalizeUrl(String raw) {
+    if (raw == null) {
+      return null;
+    }
+    String u = raw.trim();
+    while (u.endsWith("/")) {
+      u = u.substring(0, u.length() - 1);
+    }
+    if (u.isEmpty()) {
+      return null;
+    }
+    // An address typed without a scheme would fail the key test without a message.
+    return u.contains("://") ? u : "https://" + u;
+  }
+
   @Override
   public boolean isConfigured() {
-    return username != null && password != null && url != null && hasCorrectConfig;
+    return !TextUtils.isEmpty(url) && !TextUtils.isEmpty(apiKey) && hasCorrectConfig;
   }
 
   @NonNull
@@ -119,9 +141,8 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
   public String getAuthConfig() {
     JSONObject tmp = new JSONObject();
     try {
-      tmp.put("username", username);
-      tmp.put("password", password);
-      tmp.put("url", url);
+      tmp.put(Constants.DB.ACCOUNT.URL, url);
+      tmp.put("api_key", apiKey);
       tmp.put("hasCorrectConfig", hasCorrectConfig);
     } catch (JSONException e) {
       e.printStackTrace();
@@ -129,82 +150,67 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
     return tmp.toString();
   }
 
-  private Status parseAuthData(JSONObject obj) {
-    try {
-      if (obj.has("access_token")) {
-        access_token = obj.getString("access_token");
-      }
-      hasCorrectConfig = true;
-      return Status.OK;
-
-    } catch (JSONException e) {
-      e.printStackTrace();
-    }
-    return Status.ERROR;
-  }
-
   @Override
   public void reset() {
-    username = null;
-    password = null;
     url = null;
+    apiKey = null;
     hasCorrectConfig = false;
+  }
+
+  private static Status needAuth() {
+    Status s = Status.NEED_AUTH;
+    s.authMethod = AuthMethod.URL_API_KEY;
+    return s;
   }
 
   @NonNull
   @Override
   public Status connect() {
-    Status s = Status.NEED_AUTH;
-    s.authMethod = AuthMethod.USER_PASS_URL;
-    if (username == null || password == null || url == null) {
-      return s;
+    if (TextUtils.isEmpty(url) || TextUtils.isEmpty(apiKey)) {
+      return needAuth();
     }
-
-    if (access_token != null) {
+    if (hasCorrectConfig) {
       return Status.OK;
     }
 
-    try {
-      OkHttpClient client = getAuthClient();
-      RequestBody formBody =
-          new FormBody.Builder().add("username", username).add("password", password).build();
-
-      Request request = new Request.Builder().url(url + TOKEN_URL_PATH).post(formBody).build();
-
-      Response response = client.newCall(request).execute();
-
-      if (response.isSuccessful()) {
-        JSONObject obj = new JSONObject(response.body() != null ? response.body().string() : "");
-        response.close();
-        return parseAuthData(obj);
+    // Test the key with an upload without a file: Endurain checks the key before the body, so 422
+    // means the key is good, 401/403 that it is wrong or lacks the scope.
+    RequestBody probe =
+        new MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("probe", "1")
+            .build();
+    try (Response response = newUploadCall(probe, null).execute()) {
+      int code = response.code();
+      if (code == 422) {
+        hasCorrectConfig = true;
+        return Status.OK;
       }
-
-      response.close();
+      Log.w(getName(), "Key test answered HTTP " + code);
       return Status.ERROR;
-    } catch (Exception e) {
-      return Status.ERROR;
+    } catch (IOException | IllegalArgumentException e) {
+      // IllegalArgumentException: the address is not a valid http(s) URL.
+      Log.e(getName(), "Key test failed: ", e);
+      Status s = Status.ERROR;
+      s.ex = e;
+      return s;
     }
   }
 
-  private OkHttpClient getAuthClient() {
+  private Call newUploadCall(RequestBody body, String idempotencyKey) {
+    Request.Builder request = new Request.Builder().url(url + UPLOAD_URL_PATH).post(body);
+    if (idempotencyKey != null) {
+      request.header("Idempotency-Key", idempotencyKey);
+    }
+    return getClient().newCall(request.build());
+  }
+
+  private OkHttpClient getClient() {
     return new OkHttpClient()
         .newBuilder()
         .addInterceptor(
             chain ->
-                chain.proceed(
-                    chain.request().newBuilder().addHeader("X-Client-Type", "mobile").build()))
-        .addInterceptor(
-            chain -> {
-              if (!TextUtils.isEmpty(access_token)) {
-                return chain.proceed(
-                    chain
-                        .request()
-                        .newBuilder()
-                        .header("Authorization", "Bearer " + access_token)
-                        .build());
-              }
-              return chain.proceed(chain.request());
-            })
+                chain.proceed(chain.request().newBuilder().header(API_KEY_HEADER, apiKey).build()))
         .build();
   }
 
@@ -236,7 +242,11 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
       GPX gpx = new GPX(db, ExportOptions.getDefault(), simplifier);
       StringWriter writer = new StringWriter();
       gpx.export(mID, writer);
-      s = uploadFile(writer, fileBase, FileFormats.GPX.getValue());
+      // A retry returns the first import instead of importing twice. Hash the file, not just the
+      // activity: Endurain answers 409 to a key reused with a different file, e.g. after an edit.
+      String idempotencyKey =
+          "runnerup-" + mID + "-" + Encryption.toHex(Encryption.SHA1(writer.toString()));
+      s = uploadFile(writer, fileBase, FileFormats.GPX.getValue(), idempotencyKey);
     } catch (Exception e) {
       Log.e(getName(), "Error uploading, exception: ", e);
       s = Status.ERROR;
@@ -245,37 +255,35 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
     return s;
   }
 
-  private Status uploadFile(StringWriter writer, String fileBase, String fileExt) {
-    Status s;
-    try {
-      OkHttpClient client = getAuthClient();
+  private Status uploadFile(
+      StringWriter writer, String fileBase, String fileExt, String idempotencyKey) {
+    RequestBody requestBody =
+        new MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart(
+                "file",
+                (fileBase.replace("/", "") + fileExt),
+                RequestBody.create(
+                    writer.toString(), MediaType.parse("application/" + fileExt + "+xml")))
+            .build();
 
-      RequestBody requestBody =
-          new MultipartBody.Builder()
-              .setType(MultipartBody.FORM)
-              .addFormDataPart(
-                  "file",
-                  (fileBase.replace("/", "") + fileExt),
-                  RequestBody.create(
-                      writer.toString(), MediaType.parse("application/" + fileExt + "+xml")))
-              .build();
-
-      Request request =
-          new Request.Builder()
-              .url(url + UPLOAD_URL_PATH)
-              .addHeader("Content-Type", "application/json")
-              .method("POST", requestBody)
-              .build();
-
-      int responseCode;
-      Response response = client.newCall(request).execute();
-
-      s = response.isSuccessful() ? Status.OK : Status.ERROR;
-    } catch (Exception e) {
-      s = Status.ERROR;
+    try (Response response = newUploadCall(requestBody, idempotencyKey).execute()) {
+      int code = response.code();
+      if (response.isSuccessful()) {
+        return Status.OK;
+      }
+      if (code == 401 || code == 403) {
+        hasCorrectConfig = false;
+        return needAuth();
+      }
+      Log.w(getName(), "Upload answered HTTP " + code);
+      return Status.ERROR;
+    } catch (IOException | IllegalArgumentException e) {
+      Log.e(getName(), "Upload failed: ", e);
+      Status s = Status.ERROR;
+      s.ex = e;
+      return s;
     }
-
-    return s;
   }
 
   @Override

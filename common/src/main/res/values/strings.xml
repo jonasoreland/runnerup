@@ -95,6 +95,9 @@
     <string name="Username">Username</string>
     <string name="Password">Password</string>
     <string name="Show_password">Show password</string>
+    <string name="API_key">API key</string>
+    <string name="Show_API_key">Show API key</string>
+    <string name="Endurain_auth_notice">Create an API key in Endurain with the activities:upload scope, then enter your Endurain address and the key.</string>
     <string name="intensity">intensity</string>
     <string name="Step_intensity">Step intensity</string>
     <string name="Low_pace">Low pace</string>

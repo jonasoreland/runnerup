@@ -70,7 +70,7 @@ dependencies {
     implementation "com.google.android.gms:play-services-wearable:${rootProject.ext.googlePlayServicesWearableVersion}"
 
     implementation "androidx.wear:wear:1.4.0"
-    implementation "androidx.wear:wear-ongoing:1.1.0"
+    implementation "androidx.wear:wear-ongoing:1.1.1"
     // Includes LocusIdCompat and new Notification categories for Ongoing Activity.
     implementation "androidx.core:core:1.19.1"
 
