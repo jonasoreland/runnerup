@@ -29,6 +29,10 @@
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
         tools:ignore="AllowBackup,GoogleAppIndexingWarning">
 
+        <uses-library
+            android:name="com.google.android.wearable"
+            android:required="true" />
+
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
