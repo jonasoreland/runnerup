@@ -1,0 +1,58 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <!-- Korean audio cue translation for RunnerUp.
+         The strings in app/res/values/strings.xml are all translatable="false",
+         so this file contains the translatable strings from app/res/values/cues.xml. -->
+    <string name="cue_activity">활동</string>
+    <string name="cue_interval">인터벌</string>
+    <string name="cue_lap">랩</string>
+    <string name="cue_warmup">웜업</string>
+    <string name="cue_cooldown">쿨다운</string>
+    <string name="cue_current">현재</string>
+    <string name="cue_perkilometer">킬로미터당</string>
+    <string name="cue_permile">마일당</string>
+    <string name="cue_started">시작했습니다</string>
+    <string name="cue_paused">일시 정지했습니다</string>
+    <string name="cue_resumed">다시 시작했습니다</string>
+    <string name="cue_stopped">종료했습니다</string>
+    <string name="cue_completed">완료했습니다</string>
+    <string name="cue_speedup">속도를 높이세요</string>
+    <string name="cue_slowdown">속도를 낮추세요</string>
+    <plurals name="cue_hour">
+        <item quantity="other">%d시간</item>
+    </plurals>
+    <plurals name="cue_minute">
+        <item quantity="other">%d분</item>
+    </plurals>
+    <plurals name="cue_second">
+        <item quantity="other">%d초</item>
+    </plurals>
+    <plurals name="cue_meter">
+        <item quantity="other">%d미터</item>
+    </plurals>
+    <plurals name="cue_kilometer">
+        <item quantity="other">%s킬로미터</item>
+    </plurals>
+    <plurals name="cue_mile">
+        <item quantity="other">%s마일</item>
+    </plurals>
+    <plurals name="cue_kilometers_per_hour">
+        <item quantity="other">시속 %s킬로미터</item>
+    </plurals>
+    <plurals name="cue_miles_per_hour">
+        <item quantity="other">시속 %s마일</item>
+    </plurals>
+    <plurals name="cue_bpm">
+        <item quantity="other">%d bpm</item>
+    </plurals>
+    <plurals name="cue_rpm">
+        <item quantity="other">%d rpm</item>
+    </plurals>
+    <string name="cue_activity_paused">활동을 일시 정지했습니다</string>
+    <string name="cue_activity_resumed">활동을 다시 시작했습니다</string>
+    <string name="cue_activity_stopped">활동을 종료했습니다</string>
+    <string name="cue_lap_started">랩을 시작했습니다</string>
+    <string name="cue_lap_completed">랩을 완료했습니다</string>
+    <string name="cue_warmup_started">웜업을 시작했습니다</string>
+    <string name="cue_cooldown_started">쿨다운을 시작했습니다</string>
+</resources>

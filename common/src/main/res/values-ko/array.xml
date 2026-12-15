@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Korean translation for RunnerUp. -->
+    <string-array name="unitEntries">
+        <item>마일</item>
+        <item>킬로미터</item>
+    </string-array>
+    <string-array name="speedUnitEntries">
+        <item>페이스</item>
+        <item>속도</item>
+    </string-array>
+    <!--Note: keep in same order as DB.INTENSITY-->
+    <string-array name="step_intensity_types">
+        <item>웜업</item>
+        <item>운동</item>
+        <item>휴식</item>
+        <item>회복</item>
+        <item>쿨다운</item>
+    </string-array>
+    <string-array name="duration_types">
+        <item>버튼을 누를 때까지</item>
+        <item>시간</item>
+        <item>거리</item>
+    </string-array>
+    <string-array name="target_types">
+        <item>없음</item>
+        <item>페이스</item>
+        <item>심박 구간</item>
+    </string-array>
+    <!--Note: keep in same order as DB.ACCOUNT.SPORT_-->
+    <string-array name="sportEntries">
+        <item>러닝</item>
+        <item>자전거</item>
+        <item>기타</item>
+        <item>오리엔티어링</item>
+        <item>걷기</item>
+    </string-array>
+    <string-array name="types">
+        <item>시간</item>
+        <item>거리</item>
+    </string-array>
+    <string-array name="sexes">
+        <item>남성</item>
+        <item>여성</item>
+    </string-array>
+    <!--Note: keep in same order as DB-->
+    <string-array name="path_simplification_algorithm_titles">
+        <item>방사 거리 (빠름)</item>
+        <item>Ramer-Douglas-Peucker (고품질)</item>
+    </string-array>
+</resources>
