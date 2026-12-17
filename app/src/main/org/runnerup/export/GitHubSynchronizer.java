@@ -79,7 +79,7 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
   @DrawableRes
   @Override
   public int getIconId() {
-    return 0;
+    return R.drawable.service_github;
   }
 
   @ColorRes
