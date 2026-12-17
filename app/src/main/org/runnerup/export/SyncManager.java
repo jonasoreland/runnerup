@@ -584,10 +584,11 @@ public class SyncManager {
     final TableRow rowPrefix = view.findViewById(R.id.github_table_row_prefix);
     final EditText prefixInput = view.findViewById(R.id.github_branch_prefix);
 
-    JSONObject authConfig = newObj(sync.getAuthConfig());
-    if (authConfig == null) {
-      authConfig = new JSONObject();
+    JSONObject authConfigTmp = newObj(sync.getAuthConfig());
+    if (authConfigTmp == null) {
+      authConfigTmp = new JSONObject();
     }
+    final JSONObject authConfig = authConfigTmp;
     repoInput.setText(authConfig.optString("repo", ""));
     directoryInput.setText(authConfig.optString("directory", "RunnerUp"));
     tokenInput.setText(authConfig.optString("token", ""));
