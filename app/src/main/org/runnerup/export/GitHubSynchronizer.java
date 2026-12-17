@@ -143,7 +143,7 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
       String repoStr = obj.optString("repo", "");
       repo = parseRepo(repoStr);
       token = obj.optString("token", null);
-      directory = sanitizeDirectory(obj.optString("directory", DEFAULT_DIRECTORY));
+      directory = sanitizePath(obj.optString("directory", DEFAULT_DIRECTORY));
       newBranch = obj.optBoolean("new_branch", false);
       branchPrefix = obj.optString("branch_prefix", "");
       return Status.OK;
@@ -181,26 +181,26 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
   }
 
   /**
-   * Normalize a directory path in the repository, empty means the repository root
+   * Normalize a path in the repository, empty means the repository root
    *
-   * @param directoryStr the raw input
-   * @return directory path without leading/trailing slashes
+   * @param pathStr the raw input
+   * @return path without leading/trailing slashes and without consecutive slashes
    */
-  static String sanitizeDirectory(String directoryStr) {
-    if (directoryStr == null) {
+  static String sanitizePath(String pathStr) {
+    if (pathStr == null) {
       return "";
     }
-    String directory = directoryStr.trim();
-    while (directory.startsWith("/")) {
-      directory = directory.substring(1);
+    String path = pathStr.trim();
+    while (path.startsWith("/")) {
+      path = path.substring(1);
     }
-    while (directory.endsWith("/")) {
-      directory = directory.substring(0, directory.length() - 1);
+    while (path.endsWith("/")) {
+      path = path.substring(0, path.length() - 1);
     }
-    while (directory.contains("//")) {
-      directory = directory.replace("//", "/");
+    while (path.contains("//")) {
+      path = path.replace("//", "/");
     }
-    return directory;
+    return path;
   }
 
   @Override
@@ -328,17 +328,25 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
     String directoryPrefix = directory == null || directory.isEmpty() ? "" : directory + "/";
     ArrayList<Pair<String, String>> files = new ArrayList<>();
     try {
+      // fileBase ends with '.', e.g. "/RunnerUp_<model>_<date>_<sport>.", and has a leading
+      // slash because it is shared with DropBox/WebDAV; build a valid git path from it
       if (format.contains(FileFormats.TCX)) {
         TCX tcx = new TCX(db, ExportOptions.getDefault(), simplifier);
         StringWriter writer = new StringWriter();
         tcx.export(mID, writer);
-        files.add(new Pair<>(directoryPrefix + fileBase, writer.getBuffer().toString()));
+        files.add(
+            new Pair<>(
+                sanitizePath(directoryPrefix + fileBase + FileFormats.TCX.getValue()),
+                writer.getBuffer().toString()));
       }
       if (format.contains(FileFormats.GPX)) {
         GPX gpx = new GPX(db, ExportOptions.getDefault(), simplifier);
         StringWriter writer = new StringWriter();
         gpx.export(mID, writer);
-        files.add(new Pair<>(directoryPrefix + fileBase, writer.getBuffer().toString()));
+        files.add(
+            new Pair<>(
+                sanitizePath(directoryPrefix + fileBase + FileFormats.GPX.getValue()),
+                writer.getBuffer().toString()));
       }
       if (files.isEmpty()) {
         Log.e(getName(), "No file format selected for upload");
