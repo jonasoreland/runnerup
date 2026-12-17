@@ -577,6 +577,7 @@ public class SyncManager {
     final View view = View.inflate(mActivity, R.layout.github_config, null);
     final TextView tvAuthNotice = view.findViewById(R.id.github_textViewAuthNotice);
     final EditText repoInput = view.findViewById(R.id.github_repo);
+    final EditText directoryInput = view.findViewById(R.id.github_directory);
     final EditText tokenInput = view.findViewById(R.id.github_token);
     final CheckBox showToken = view.findViewById(R.id.github_show_token);
     final CheckBox newBranchCb = view.findViewById(R.id.github_new_branch);
@@ -588,6 +589,7 @@ public class SyncManager {
       authConfig = new JSONObject();
     }
     repoInput.setText(authConfig.optString("repo", ""));
+    directoryInput.setText(authConfig.optString("directory", "RunnerUp"));
     tokenInput.setText(authConfig.optString("token", ""));
     newBranchCb.setChecked(authConfig.optBoolean("new_branch", false));
     prefixInput.setText(authConfig.optString("branch_prefix", ""));
@@ -616,6 +618,7 @@ public class SyncManager {
             (dialog, which) -> {
               try {
                 authConfig.put("repo", repoInput.getText().toString().trim());
+                authConfig.put("directory", directoryInput.getText().toString().trim());
                 authConfig.put("token", tokenInput.getText().toString().trim());
                 authConfig.put("new_branch", newBranchCb.isChecked());
                 authConfig.put("branch_prefix", prefixInput.getText().toString().trim());

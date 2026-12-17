@@ -96,6 +96,7 @@
     <string name="Password">Password</string>
     <string name="Show_password">Show password</string>
     <string name="Repository">Repository (owner/repository)</string>
+    <string name="Directory">Directory (in repository)</string>
     <string name="Personal_access_token">Personal access token</string>
     <string name="Create_commit_in_new_branch">Create commit in new branch</string>
     <string name="Branch_name_prefix">Branch name prefix</string>

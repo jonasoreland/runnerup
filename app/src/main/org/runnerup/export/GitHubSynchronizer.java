@@ -61,11 +61,12 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
   private static final String API_URL = "https://api.github.com";
   private static final String API_VERSION = "2022-11-28";
   private static final String DATE_FORMAT_STRING = "yyyy-MM-dd";
-  private static final String DIRECTORY = "RunnerUp";
+  private static final String DEFAULT_DIRECTORY = "RunnerUp";
 
   private long id = 0;
   private String token = null;
   private String repo = null; // owner/repository
+  private String directory = DEFAULT_DIRECTORY; // in repository, empty = root
   private boolean newBranch = false;
   private String branchPrefix = "";
   private FileFormats mFormat;
@@ -128,6 +129,7 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
     try {
       tmp.put("token", token == null ? "" : token);
       tmp.put("repo", repo == null ? "" : repo);
+      tmp.put("directory", directory == null ? DEFAULT_DIRECTORY : directory);
       tmp.put("new_branch", newBranch);
       tmp.put("branch_prefix", branchPrefix == null ? "" : branchPrefix);
     } catch (JSONException e) {
@@ -141,6 +143,7 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
       String repoStr = obj.optString("repo", "");
       repo = parseRepo(repoStr);
       token = obj.optString("token", null);
+      directory = sanitizeDirectory(obj.optString("directory", DEFAULT_DIRECTORY));
       newBranch = obj.optBoolean("new_branch", false);
       branchPrefix = obj.optString("branch_prefix", "");
       return Status.OK;
@@ -175,6 +178,29 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
       return repo;
     }
     return null;
+  }
+
+  /**
+   * Normalize a directory path in the repository, empty means the repository root
+   *
+   * @param directoryStr the raw input
+   * @return directory path without leading/trailing slashes
+   */
+  static String sanitizeDirectory(String directoryStr) {
+    if (directoryStr == null) {
+      return "";
+    }
+    String directory = directoryStr.trim();
+    while (directory.startsWith("/")) {
+      directory = directory.substring(1);
+    }
+    while (directory.endsWith("/")) {
+      directory = directory.substring(0, directory.length() - 1);
+    }
+    while (directory.contains("//")) {
+      directory = directory.replace("//", "/");
+    }
+    return directory;
   }
 
   @Override
@@ -299,19 +325,20 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
       format = FileFormats.DEFAULT_FORMATS;
     }
     String fileBase = FileNameHelper.getExportFileNameWithModel(start_time, sport.TapiriikType());
+    String directoryPrefix = directory == null || directory.isEmpty() ? "" : directory + "/";
     ArrayList<Pair<String, String>> files = new ArrayList<>();
     try {
       if (format.contains(FileFormats.TCX)) {
         TCX tcx = new TCX(db, ExportOptions.getDefault(), simplifier);
         StringWriter writer = new StringWriter();
         tcx.export(mID, writer);
-        files.add(new Pair<>(DIRECTORY + fileBase, writer.getBuffer().toString()));
+        files.add(new Pair<>(directoryPrefix + fileBase, writer.getBuffer().toString()));
       }
       if (format.contains(FileFormats.GPX)) {
         GPX gpx = new GPX(db, ExportOptions.getDefault(), simplifier);
         StringWriter writer = new StringWriter();
         gpx.export(mID, writer);
-        files.add(new Pair<>(DIRECTORY + fileBase, writer.getBuffer().toString()));
+        files.add(new Pair<>(directoryPrefix + fileBase, writer.getBuffer().toString()));
       }
       if (files.isEmpty()) {
         Log.e(getName(), "No file format selected for upload");
