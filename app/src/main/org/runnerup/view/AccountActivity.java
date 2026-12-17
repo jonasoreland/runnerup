@@ -81,6 +81,7 @@ public class AccountActivity extends AppCompatActivity implements Constants {
   private EditText mGitHubToken = null;
   private CheckBox mGitHubNewBranch = null;
   private EditText mGitHubBranchPrefix = null;
+  private TableRow mGitHubBranchPrefixRow = null;
   private final ActivityResultLauncher<Intent> uploadActivityLauncher =
       registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {});
 
@@ -230,14 +231,6 @@ public class AccountActivity extends AppCompatActivity implements Constants {
             getResources().getString(org.runnerup.common.R.string.Repository) + ":",
             mGitHubRepo);
 
-        mGitHubDirectory = new EditText(this.getApplicationContext());
-        mGitHubDirectory.setSingleLine();
-        mGitHubDirectory.setText(
-            authConfig.optString("directory", "RunnerUp"), TextView.BufferType.EDITABLE);
-        addRow(
-            getResources().getString(org.runnerup.common.R.string.Directory) + ":",
-            mGitHubDirectory);
-
         mGitHubToken = new EditText(this.getApplicationContext());
         mGitHubToken.setSingleLine();
         mGitHubToken.setInputType(
@@ -247,6 +240,14 @@ public class AccountActivity extends AppCompatActivity implements Constants {
         addRow(
             getResources().getString(org.runnerup.common.R.string.Personal_access_token) + ":",
             mGitHubToken);
+
+        mGitHubDirectory = new EditText(this.getApplicationContext());
+        mGitHubDirectory.setSingleLine();
+        mGitHubDirectory.setText(
+            authConfig.optString("directory", "RunnerUp"), TextView.BufferType.EDITABLE);
+        addRow(
+            getResources().getString(org.runnerup.common.R.string.Directory) + ":",
+            mGitHubDirectory);
 
         mGitHubNewBranch = new CheckBox(this.getApplicationContext());
         mGitHubNewBranch.setChecked(authConfig.optBoolean("new_branch", false));
@@ -258,9 +259,17 @@ public class AccountActivity extends AppCompatActivity implements Constants {
         mGitHubBranchPrefix.setSingleLine();
         mGitHubBranchPrefix.setText(
             authConfig.optString("branch_prefix", ""), TextView.BufferType.EDITABLE);
+        TableLayout table = findViewById(R.id.account_table);
+        int rowCount = table.getChildCount();
         addRow(
             getResources().getString(org.runnerup.common.R.string.Branch_name_prefix) + ":",
             mGitHubBranchPrefix);
+        mGitHubBranchPrefixRow = (TableRow) table.getChildAt(rowCount);
+        mGitHubBranchPrefixRow.setVisibility(
+            mGitHubNewBranch.isChecked() ? View.VISIBLE : View.GONE);
+        mGitHubNewBranch.setOnCheckedChangeListener(
+            (buttonView, isChecked) ->
+                mGitHubBranchPrefixRow.setVisibility(isChecked ? View.VISIBLE : View.GONE));
       }
 
       if (synchronizer.checkSupport(Synchronizer.Feature.UPLOAD)) {
