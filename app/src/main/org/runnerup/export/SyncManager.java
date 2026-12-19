@@ -597,8 +597,7 @@ public class SyncManager {
     rowPrefix.setVisibility(newBranchCb.isChecked() ? View.VISIBLE : View.GONE);
 
     newBranchCb.setOnCheckedChangeListener(
-        (buttonView, isChecked) ->
-            rowPrefix.setVisibility(isChecked ? View.VISIBLE : View.GONE));
+        (buttonView, isChecked) -> rowPrefix.setVisibility(isChecked ? View.VISIBLE : View.GONE));
     showToken.setOnCheckedChangeListener(
         (buttonView, isChecked) ->
             tokenInput.setInputType(

@@ -269,8 +269,7 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
   }
 
   private boolean isOk(ApiResponse rsp) {
-    return rsp.code >= HttpURLConnection.HTTP_OK
-        && rsp.code < HttpURLConnection.HTTP_MULT_CHOICE;
+    return rsp.code >= HttpURLConnection.HTTP_OK && rsp.code < HttpURLConnection.HTTP_MULT_CHOICE;
   }
 
   /** Branch names must be valid git refs */
@@ -410,9 +409,7 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
               api(
                   RequestMethod.POST.name(),
                   "/repos/" + repo + "/git/refs",
-                  new JSONObject()
-                      .put("ref", "refs/heads/" + branch)
-                      .put("sha", baseCommit));
+                  new JSONObject().put("ref", "refs/heads/" + branch).put("sha", baseCommit));
           if (!isOk(createRsp)) {
             logError(createRsp, "creating branch " + branch);
             return authOrError(createRsp);
@@ -453,9 +450,7 @@ public class GitHubSynchronizer extends DefaultSynchronizer {
             api(
                 RequestMethod.POST.name(),
                 "/repos/" + repo + "/git/blobs",
-                new JSONObject()
-                    .put("content", file.second)
-                    .put("encoding", "utf-8"));
+                new JSONObject().put("content", file.second).put("encoding", "utf-8"));
         if (!isOk(blobRsp) || blobRsp.body == null) {
           logError(blobRsp, "creating blob " + file.first);
           return authOrError(blobRsp);

@@ -228,8 +228,7 @@ public class AccountActivity extends AppCompatActivity implements Constants {
         mGitHubRepo.setSingleLine();
         mGitHubRepo.setText(authConfig.optString("repo", ""), TextView.BufferType.EDITABLE);
         addRow(
-            getResources().getString(org.runnerup.common.R.string.Repository) + ":",
-            mGitHubRepo);
+            getResources().getString(org.runnerup.common.R.string.Repository) + ":", mGitHubRepo);
 
         mGitHubToken = new EditText(this.getApplicationContext());
         mGitHubToken.setSingleLine();
