@@ -343,9 +343,8 @@ public class AccountListActivity extends AppCompatActivity
               + bitval
               + ") where "
               + DB.ACCOUNT.NAME
-              + " = '"
-              + synchronizerName
-              + "'");
+              + " = ?",
+          new Object[] {synchronizerName});
     } else {
       long mask = ~(long) (1L << flag);
       mDB.execSQL(
@@ -359,9 +358,8 @@ public class AccountListActivity extends AppCompatActivity
               + mask
               + ") where "
               + DB.ACCOUNT.NAME
-              + " = '"
-              + synchronizerName
-              + "'");
+              + " = ?",
+          new Object[] {synchronizerName});
     }
   }
 
