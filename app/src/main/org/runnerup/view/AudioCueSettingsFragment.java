@@ -276,9 +276,8 @@ public class AudioCueSettingsFragment extends PreferenceFragmentCompat {
             + ") "
             + " WHERE "
             + Constants.DB.AUDIO_SCHEMES.NAME
-            + " = '"
-            + name
-            + "'");
+            + " = ?",
+        new Object[] {name});
   }
 
   private final OnSetValueListener onSetValueListener =
