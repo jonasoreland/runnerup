@@ -37,6 +37,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.TableRow;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
@@ -253,6 +254,8 @@ public class SyncManager {
       synchronizer = new DropboxSynchronizer(mContext, simplifier);
     } else if (synchronizerName.contentEquals(WebDavSynchronizer.NAME)) {
       synchronizer = new WebDavSynchronizer(simplifier);
+    } else if (synchronizerName.contentEquals(GitHubSynchronizer.NAME)) {
+      synchronizer = new GitHubSynchronizer(simplifier);
     } else if (synchronizerName.contentEquals(EndurainSynchronizer.NAME)) {
       synchronizer = new EndurainSynchronizer(simplifier);
     } else {
@@ -364,6 +367,10 @@ public class SyncManager {
       case FILEPERMISSION:
         checkStoragePermissions(mActivity);
         askFileUrl(l);
+        return;
+      case GITHUB:
+        askGitHubConfig(l);
+        return;
     }
   }
 
@@ -564,6 +571,100 @@ public class SyncManager {
     final AlertDialog dialog = builder.create();
     dialog.setCanceledOnTouchOutside(false);
     dialog.show();
+  }
+
+  private void askGitHubConfig(final Synchronizer sync) {
+    final View view = View.inflate(mActivity, R.layout.github_config, null);
+    final TextView tvAuthNotice = view.findViewById(R.id.github_textViewAuthNotice);
+    final EditText repoInput = view.findViewById(R.id.github_repo);
+    final EditText directoryInput = view.findViewById(R.id.github_directory);
+    final EditText tokenInput = view.findViewById(R.id.github_token);
+    final CheckBox showToken = view.findViewById(R.id.github_show_token);
+    final CheckBox newBranchCb = view.findViewById(R.id.github_new_branch);
+    final TableRow rowPrefix = view.findViewById(R.id.github_table_row_prefix);
+    final EditText prefixInput = view.findViewById(R.id.github_branch_prefix);
+
+    JSONObject authConfigTmp = newObj(sync.getAuthConfig());
+    if (authConfigTmp == null) {
+      authConfigTmp = new JSONObject();
+    }
+    final JSONObject authConfig = authConfigTmp;
+    repoInput.setText(authConfig.optString("repo", ""));
+    directoryInput.setText(authConfig.optString("directory", "RunnerUp"));
+    tokenInput.setText(authConfig.optString("token", ""));
+    newBranchCb.setChecked(authConfig.optBoolean("new_branch", false));
+    prefixInput.setText(authConfig.optString("branch_prefix", ""));
+    rowPrefix.setVisibility(newBranchCb.isChecked() ? View.VISIBLE : View.GONE);
+
+    newBranchCb.setOnCheckedChangeListener(
+        (buttonView, isChecked) -> rowPrefix.setVisibility(isChecked ? View.VISIBLE : View.GONE));
+    showToken.setOnCheckedChangeListener(
+        (buttonView, isChecked) ->
+            tokenInput.setInputType(
+                InputType.TYPE_CLASS_TEXT
+                    | (isChecked ? 0 : InputType.TYPE_TEXT_VARIATION_PASSWORD)));
+    if (sync.getAuthNotice() != 0) {
+      tvAuthNotice.setVisibility(View.VISIBLE);
+      tvAuthNotice.setText(sync.getAuthNotice());
+    } else {
+      tvAuthNotice.setVisibility(View.GONE);
+    }
+
+    new AlertDialog.Builder(mActivity)
+        .setTitle(sync.getName())
+        .setView(view)
+        .setPositiveButton(
+            org.runnerup.common.R.string.OK,
+            (dialog, which) -> {
+              try {
+                authConfig.put("repo", repoInput.getText().toString().trim());
+                authConfig.put("directory", directoryInput.getText().toString().trim());
+                authConfig.put("token", tokenInput.getText().toString().trim());
+                authConfig.put("new_branch", newBranchCb.isChecked());
+                authConfig.put("branch_prefix", prefixInput.getText().toString().trim());
+              } catch (JSONException e) {
+                e.printStackTrace();
+              }
+              testGitHubConfig(sync, authConfig);
+            })
+        .setNegativeButton(
+            org.runnerup.common.R.string.Cancel,
+            (dialog, which) -> handleAuthComplete(sync, Status.SKIP))
+        .setOnKeyListener(
+            (dialogInterface, i, keyEvent) -> {
+              if (i == KeyEvent.KEYCODE_BACK && keyEvent.getAction() == KeyEvent.ACTION_UP) {
+                handleAuthComplete(sync, Status.CANCEL);
+              }
+              return false;
+            })
+        .show();
+  }
+
+  private void testGitHubConfig(final Synchronizer l, final JSONObject authConfig) {
+    mSpinner.setTitle("Testing " + l.getName() + " configuration");
+
+    executor.execute(
+        () -> {
+          final ContentValues config = new ContentValues();
+          config.put(DB.ACCOUNT.AUTH_CONFIG, authConfig.toString());
+          config.put("_id", l.getId());
+          l.init(config);
+
+          Status result;
+          try {
+            result = l.connect();
+          } catch (Exception ex) {
+            Log.e(getClass().getName(), "Connection test failed", ex);
+            result = Status.ERROR;
+          }
+
+          final Status finalResult = result;
+
+          mainHandler.post(
+              () -> {
+                handleAuthComplete(l, finalResult);
+              });
+        });
   }
 
   @SuppressWarnings("UnusedReturnValue")
