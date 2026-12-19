@@ -396,7 +396,9 @@ public class SyncManager {
     if (s != Status.OK) {
       synchronizer.reset();
     }
-    cb.run(synchronizer.getName(), s);
+    if (cb != null) {
+      cb.run(synchronizer.getName(), s);
+    }
   }
 
   private JSONObject newObj(String str) {
