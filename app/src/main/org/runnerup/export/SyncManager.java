@@ -82,8 +82,8 @@ public class SyncManager {
   private static final int REQUEST_STORAGE = 3003;
   private final Map<String, Synchronizer> synchronizers = new HashMap<>();
   private final LongSparseArray<Synchronizer> synchronizersById = new LongSparseArray<>();
-  private final ExecutorService executor = Executors.newSingleThreadExecutor();
   private final Handler mainHandler = new Handler(Looper.getMainLooper());
+  private ExecutorService executor = Executors.newSingleThreadExecutor();
   PathSimplifier simplifier;
   private SQLiteDatabase mDB = null;
   private AppCompatActivity mActivity = null;
@@ -180,7 +180,9 @@ public class SyncManager {
   }
 
   public synchronized void close() {
-    executor.shutdown();
+    if (executor != null) {
+      executor.shutdown();
+    }
     if (mSpinner != null && mSpinner.isShowing()) {
       try {
         mSpinner.dismiss();
@@ -215,6 +217,13 @@ public class SyncManager {
     }
     c.close();
     return id;
+  }
+
+  private synchronized ExecutorService getExecutor() {
+    if (executor == null || executor.isShutdown() || executor.isTerminated()) {
+      executor = Executors.newSingleThreadExecutor();
+    }
+    return executor;
   }
 
   @SuppressWarnings("null")
@@ -473,28 +482,29 @@ public class SyncManager {
   private void testUserPass(final Synchronizer l, final JSONObject authConfig) {
     mSpinner.setTitle("Testing login " + l.getName());
 
-    executor.execute(
-        () -> {
-          final ContentValues config = new ContentValues();
-          config.put(DB.ACCOUNT.AUTH_CONFIG, authConfig.toString());
-          config.put("_id", l.getId());
-          l.init(config);
+    getExecutor()
+        .execute(
+            () -> {
+              final ContentValues config = new ContentValues();
+              config.put(DB.ACCOUNT.AUTH_CONFIG, authConfig.toString());
+              config.put("_id", l.getId());
+              l.init(config);
 
-          Status result;
-          try {
-            result = l.connect();
-          } catch (Exception ex) {
-            Log.e(getClass().getName(), "Connection test failed", ex);
-            result = Status.ERROR;
-          }
+              Status result;
+              try {
+                result = l.connect();
+              } catch (Exception ex) {
+                Log.e(getClass().getName(), "Connection test failed", ex);
+                result = Status.ERROR;
+              }
 
-          final Status finalResult = result;
+              final Status finalResult = result;
 
-          mainHandler.post(
-              () -> {
-                handleAuthComplete(l, finalResult);
-              });
-        });
+              mainHandler.post(
+                  () -> {
+                    handleAuthComplete(l, finalResult);
+                  });
+            });
   }
 
   private void askFileUrl(final Synchronizer sync) {
@@ -623,54 +633,55 @@ public class SyncManager {
     copySpinner.setMessage(
         getResources().getString(SyncMode.UPLOAD.getTextId(), synchronizer.getName()));
 
-    executor.execute(
-        () -> {
-          Status result;
-          try {
-            result = synchronizer.upload(copyDB, mID);
-            // See doUpload() for motivation
-            if (result == Status.NEED_REFRESH) {
-              result = handleRefreshComplete(synchronizer, synchronizer.refreshToken());
-              if (result == Status.OK) {
+    getExecutor()
+        .execute(
+            () -> {
+              Status result;
+              try {
                 result = synchronizer.upload(copyDB, mID);
-              }
-            }
-          } catch (Exception ex) {
-            Log.e(getClass().getName(), "Upload failed", ex);
-            result = Status.ERROR;
-          }
-
-          final Status finalResult = result;
-
-          mainHandler.post(
-              () -> {
-                switch (finalResult) {
-                  case OK:
-                    syncOK(synchronizer, copySpinner, copyDB, finalResult);
-                    nextSynchronizer();
-                    break;
-                  case NEED_AUTH:
-                    handleAuth(
-                        (synchronizerName, status) -> {
-                          if (status == Status.OK) {
-                            doUpload(synchronizer);
-                          } else {
-                            nextSynchronizer();
-                          }
-                        },
-                        synchronizer,
-                        finalResult.authMethod);
-                    break;
-                  case CANCEL:
-                    pendingSynchronizers.clear();
-                    doneUploading();
-                    break;
-                  default:
-                    nextSynchronizer();
-                    break;
+                // See doUpload() for motivation
+                if (result == Status.NEED_REFRESH) {
+                  result = handleRefreshComplete(synchronizer, synchronizer.refreshToken());
+                  if (result == Status.OK) {
+                    result = synchronizer.upload(copyDB, mID);
+                  }
                 }
-              });
-        });
+              } catch (Exception ex) {
+                Log.e(getClass().getName(), "Upload failed", ex);
+                result = Status.ERROR;
+              }
+
+              final Status finalResult = result;
+
+              mainHandler.post(
+                  () -> {
+                    switch (finalResult) {
+                      case OK:
+                        syncOK(synchronizer, copySpinner, copyDB, finalResult);
+                        nextSynchronizer();
+                        break;
+                      case NEED_AUTH:
+                        handleAuth(
+                            (synchronizerName, status) -> {
+                              if (status == Status.OK) {
+                                doUpload(synchronizer);
+                              } else {
+                                nextSynchronizer();
+                              }
+                            },
+                            synchronizer,
+                            finalResult.authMethod);
+                        break;
+                      case CANCEL:
+                        pendingSynchronizers.clear();
+                        doneUploading();
+                        break;
+                      default:
+                        nextSynchronizer();
+                        break;
+                    }
+                  });
+            });
   }
 
   /**
@@ -684,16 +695,17 @@ public class SyncManager {
   private void getExternalId(
       final Synchronizer synchronizer, final SQLiteDatabase copyDB, final Status status) {
     if (status.externalIdStatus == Synchronizer.ExternalIdStatus.PENDING) {
-      executor.execute(
-          () -> {
-            // Implementation must delay the call rate
-            final Status result = synchronizer.getExternalId(copyDB, status);
+      getExecutor()
+          .execute(
+              () -> {
+                // Implementation must delay the call rate
+                final Status result = synchronizer.getExternalId(copyDB, status);
 
-            mainHandler.post(
-                () ->
-                    // the external status is updated, check
-                    externalIdCompleted(synchronizer, copyDB, result));
-          });
+                mainHandler.post(
+                    () ->
+                        // the external status is updated, check
+                        externalIdCompleted(synchronizer, copyDB, result));
+              });
     }
   }
 
@@ -750,28 +762,29 @@ public class SyncManager {
     mSpinner.show();
     mSpinner.setTitle("Resetting " + synchronizer.getName());
 
-    executor.execute(
-        () -> {
-          try {
-            final String[] args = {Long.toString(synchronizer.getId())};
-            ContentValues config = new ContentValues();
-            config.putNull(DB.ACCOUNT.AUTH_CONFIG);
-            mDB.update(DB.ACCOUNT.TABLE, config, "_id = ?", args);
+    getExecutor()
+        .execute(
+            () -> {
+              try {
+                final String[] args = {Long.toString(synchronizer.getId())};
+                ContentValues config = new ContentValues();
+                config.putNull(DB.ACCOUNT.AUTH_CONFIG);
+                mDB.update(DB.ACCOUNT.TABLE, config, "_id = ?", args);
 
-            if (clearUploads) {
-              mDB.delete(DB.EXPORT.TABLE, DB.EXPORT.ACCOUNT + " = ?", args);
-            }
-            synchronizer.reset();
-          } catch (Exception ex) {
-            Log.e(getClass().getName(), "Failed to reset " + synchronizer.getName(), ex);
-          }
+                if (clearUploads) {
+                  mDB.delete(DB.EXPORT.TABLE, DB.EXPORT.ACCOUNT + " = ?", args);
+                }
+                synchronizer.reset();
+              } catch (Exception ex) {
+                Log.e(getClass().getName(), "Failed to reset " + synchronizer.getName(), ex);
+              }
 
-          mainHandler.post(
-              () -> {
-                mSpinner.dismiss();
-                callback.run(synchronizer.getName(), Status.OK);
-              });
-        });
+              mainHandler.post(
+                  () -> {
+                    mSpinner.dismiss();
+                    callback.run(synchronizer.getName(), Status.OK);
+                  });
+            });
   }
 
   public void clearUploadsByName(Callback callback, String synchronizerName) {
@@ -808,16 +821,17 @@ public class SyncManager {
       return;
     }
 
-    executor.execute(
-        () -> {
-          final Status result = synchronizer.listActivities(items);
+    getExecutor()
+        .execute(
+            () -> {
+              final Status result = synchronizer.listActivities(items);
 
-          mainHandler.post(
-              () -> {
-                callback.run(synchronizerName, result);
-                mSpinner.dismiss();
-              });
-        });
+              mainHandler.post(
+                  () -> {
+                    callback.run(synchronizerName, result);
+                    mSpinner.dismiss();
+                  });
+            });
   }
 
   public void loadWorkoutList(
@@ -853,54 +867,55 @@ public class SyncManager {
     final ProgressDialogCompat copySpinner = mSpinner;
     copySpinner.setMessage("Listing from " + synchronizer.getName());
 
-    executor.execute(
-        () -> {
-          final ArrayList<Pair<String, String>> list = new ArrayList<>();
-          Status result;
-          try {
-            result = synchronizer.listWorkouts(list);
-            if (result == Status.NEED_REFRESH) {
-              result = handleRefreshComplete(synchronizer, synchronizer.refreshToken());
-              if (result == Status.OK) {
+    getExecutor()
+        .execute(
+            () -> {
+              final ArrayList<Pair<String, String>> list = new ArrayList<>();
+              Status result;
+              try {
                 result = synchronizer.listWorkouts(list);
-              }
-            }
-          } catch (Exception ex) {
-            Log.e(getClass().getName(), "List workouts failed", ex);
-            result = Status.ERROR;
-          }
-
-          final Status finalResult = result;
-          mainHandler.post(
-              () -> {
-                switch (finalResult) {
-                  case OK:
-                    for (Pair<String, String> w : list) {
-                      workoutRef.add(new WorkoutRef(synchronizer.getName(), w.first, w.second));
-                    }
-                    nextListWorkout();
-                    break;
-
-                  case NEED_AUTH:
-                    handleAuth(
-                        (synchronizerName, status) -> {
-                          if (status == Status.OK) {
-                            doListWorkout(synchronizer);
-                          } else {
-                            // Unexpected result, nothing to do
-                            nextListWorkout();
-                          }
-                        },
-                        synchronizer,
-                        finalResult.authMethod);
-                    return;
-
-                  default:
-                    nextListWorkout();
-                    break;
+                if (result == Status.NEED_REFRESH) {
+                  result = handleRefreshComplete(synchronizer, synchronizer.refreshToken());
+                  if (result == Status.OK) {
+                    result = synchronizer.listWorkouts(list);
+                  }
                 }
-              });
-        });
+              } catch (Exception ex) {
+                Log.e(getClass().getName(), "List workouts failed", ex);
+                result = Status.ERROR;
+              }
+
+              final Status finalResult = result;
+              mainHandler.post(
+                  () -> {
+                    switch (finalResult) {
+                      case OK:
+                        for (Pair<String, String> w : list) {
+                          workoutRef.add(new WorkoutRef(synchronizer.getName(), w.first, w.second));
+                        }
+                        nextListWorkout();
+                        break;
+
+                      case NEED_AUTH:
+                        handleAuth(
+                            (synchronizerName, status) -> {
+                              if (status == Status.OK) {
+                                doListWorkout(synchronizer);
+                              } else {
+                                // Unexpected result, nothing to do
+                                nextListWorkout();
+                              }
+                            },
+                            synchronizer,
+                            finalResult.authMethod);
+                        return;
+
+                      default:
+                        nextListWorkout();
+                        break;
+                    }
+                  });
+            });
   }
 
   private void doneListing() {
@@ -915,50 +930,54 @@ public class SyncManager {
     mSpinner.setTitle("Downloading workouts (" + cnt + ")");
     mSpinner.show();
 
-    executor.execute(
-        () -> {
-          for (WorkoutRef ref : pendingWorkouts) {
-            mainHandler.post(
-                () ->
-                    mSpinner.setMessage(
-                        "Loading " + ref.workoutName + " from " + ref.synchronizer));
+    getExecutor()
+        .execute(
+            () -> {
+              for (WorkoutRef ref : pendingWorkouts) {
+                mainHandler.post(
+                    () ->
+                        mSpinner.setMessage(
+                            "Loading " + ref.workoutName + " from " + ref.synchronizer));
 
-            Synchronizer synchronizer = synchronizers.get(ref.synchronizer);
-            if (synchronizer == null) continue;
+                Synchronizer synchronizer = synchronizers.get(ref.synchronizer);
+                if (synchronizer == null) continue;
 
-            File f = WorkoutSerializer.getFile(mContext, ref.workoutName);
-            File w = f;
-            if (f.exists()) {
-              w = WorkoutSerializer.getFile(mContext, ref.workoutName + ".tmp");
-            }
-            try {
-              synchronizer.downloadWorkout(w, ref.workoutKey);
-              if (w != f) {
-                if (!compareFiles(w, f)) {
-                  Log.w(
-                      getClass().getName(), "overwriting " + f.getPath() + " with " + w.getPath());
-                  // TODO dialog
-                  if (f.exists()) f.delete();
-                  w.renameTo(f);
-                } else {
-                  Log.v(getClass().getName(), "file identical...deleting temporary " + w.getPath());
+                File f = WorkoutSerializer.getFile(mContext, ref.workoutName);
+                File w = f;
+                if (f.exists()) {
+                  w = WorkoutSerializer.getFile(mContext, ref.workoutName + ".tmp");
+                }
+                try {
+                  synchronizer.downloadWorkout(w, ref.workoutKey);
+                  if (w != f) {
+                    if (!compareFiles(w, f)) {
+                      Log.w(
+                          getClass().getName(),
+                          "overwriting " + f.getPath() + " with " + w.getPath());
+                      // TODO dialog
+                      if (f.exists()) f.delete();
+                      w.renameTo(f);
+                    } else {
+                      Log.v(
+                          getClass().getName(),
+                          "file identical...deleting temporary " + w.getPath());
+                      w.delete();
+                    }
+                  }
+                } catch (Exception e) {
+                  Log.e(getClass().getName(), "Workout download failed for " + ref.workoutName, e);
                   w.delete();
                 }
               }
-            } catch (Exception e) {
-              Log.e(getClass().getName(), "Workout download failed for " + ref.workoutName, e);
-              w.delete();
-            }
-          }
 
-          mainHandler.post(
-              () -> {
-                mSpinner.dismiss();
-                if (callback != null) {
-                  callback.run(null, Status.OK);
-                }
-              });
-        });
+              mainHandler.post(
+                  () -> {
+                    mSpinner.dismiss();
+                    if (callback != null) {
+                      callback.run(null, Status.OK);
+                    }
+                  });
+            });
   }
 
   /**
@@ -1084,25 +1103,11 @@ public class SyncManager {
 
     copySpinner.setMessage((1 + syncActivitiesList.size()) + " remaining");
 
-    executor.execute(
-        () -> {
-          Status result;
-          try {
-            switch (mode) {
-              case UPLOAD:
-                result = synchronizer.upload(copyDB, activityItem.getId());
-                break;
-              case DOWNLOAD:
-                result = synchronizer.download(copyDB, activityItem);
-                break;
-              default:
-                result = Status.INCORRECT_USAGE;
-            }
-
-            // See doUpload() for motivation
-            if (result == Status.NEED_REFRESH) {
-              result = handleRefreshComplete(synchronizer, synchronizer.refreshToken());
-              if (result == Status.OK) {
+    getExecutor()
+        .execute(
+            () -> {
+              Status result;
+              try {
                 switch (mode) {
                   case UPLOAD:
                     result = synchronizer.upload(copyDB, activityItem.getId());
@@ -1113,44 +1118,59 @@ public class SyncManager {
                   default:
                     result = Status.INCORRECT_USAGE;
                 }
-              }
-            }
-          } catch (Exception ex) {
-            Log.e(getClass().getName(), "Sync (multi) failed", ex);
-            result = Status.ERROR;
-          }
 
-          final Status finalResult = result;
-
-          mainHandler.post(
-              () -> {
-                switch (finalResult) {
-                  case OK:
-                    syncOK(synchronizer, copySpinner, copyDB, finalResult);
-                    syncNextActivity(synchronizer, mode);
-                    break;
-                  case NEED_AUTH:
-                    handleAuth(
-                        (synchronizerName, s2) -> {
-                          if (s2 == Status.OK) {
-                            doSyncMulti(synchronizer, mode, activityItem);
-                          } else {
-                            syncNextActivity(synchronizer, mode);
-                          }
-                        },
-                        synchronizer,
-                        finalResult.authMethod);
-                    return;
-                  case CANCEL:
-                    syncActivitiesList.clear();
-                    syncNextActivity(synchronizer, mode);
-                    break;
-                  default:
-                    syncNextActivity(synchronizer, mode);
-                    break;
+                // See doUpload() for motivation
+                if (result == Status.NEED_REFRESH) {
+                  result = handleRefreshComplete(synchronizer, synchronizer.refreshToken());
+                  if (result == Status.OK) {
+                    switch (mode) {
+                      case UPLOAD:
+                        result = synchronizer.upload(copyDB, activityItem.getId());
+                        break;
+                      case DOWNLOAD:
+                        result = synchronizer.download(copyDB, activityItem);
+                        break;
+                      default:
+                        result = Status.INCORRECT_USAGE;
+                    }
+                  }
                 }
-              });
-        });
+              } catch (Exception ex) {
+                Log.e(getClass().getName(), "Sync (multi) failed", ex);
+                result = Status.ERROR;
+              }
+
+              final Status finalResult = result;
+
+              mainHandler.post(
+                  () -> {
+                    switch (finalResult) {
+                      case OK:
+                        syncOK(synchronizer, copySpinner, copyDB, finalResult);
+                        syncNextActivity(synchronizer, mode);
+                        break;
+                      case NEED_AUTH:
+                        handleAuth(
+                            (synchronizerName, s2) -> {
+                              if (s2 == Status.OK) {
+                                doSyncMulti(synchronizer, mode, activityItem);
+                              } else {
+                                syncNextActivity(synchronizer, mode);
+                              }
+                            },
+                            synchronizer,
+                            finalResult.authMethod);
+                        return;
+                      case CANCEL:
+                        syncActivitiesList.clear();
+                        syncNextActivity(synchronizer, mode);
+                        break;
+                      default:
+                        syncNextActivity(synchronizer, mode);
+                        break;
+                    }
+                  });
+            });
   }
 
   public void loadLiveLoggers(List<WorkoutObserver> liveLoggers) {
