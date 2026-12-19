@@ -395,7 +395,9 @@ public class RunActivity extends AppCompatActivity implements TickListener {
        * they discarded
        */
       workout.onComplete(Scope.ACTIVITY, workout);
-      mTracker.completeActivity(/* save= */ false, /* manualDistance= */ null);
+      if (mTracker != null) {
+        mTracker.completeActivity(/* save= */ false, /* manualDistance= */ null);
+      }
       mTracker = null;
       finish();
     } else if (resultCode == AppCompatActivity.RESULT_FIRST_USER) {
