@@ -7,14 +7,14 @@ java_version = "17"
 # also .github/workflows/actions.yml
 buildToolsVersion = '37.0.0'
 # versions
-activity = "1.13.0"
+activity = "1.13.1"
 annotation = "1.11.0"
 appcompat = "1.8.0"
 constraintlayout = "2.2.2"
-core = "1.19.1"
+core = "1.20.0"
 coreLocationAltitude = "1.0.1"
 diffplugSpotless = "8.12.0"
-fragment = "1.9.1"
+fragment = "1.9.2"
 gradle = "9.5.3"
 googlePlayServices = "21.4.0"
 googlePlayServicesWearable = "20.0.1"
