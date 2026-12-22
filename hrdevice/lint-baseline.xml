@@ -5,7 +5,7 @@
         id="ObsoleteLintCustomCheck"
         message="Library lint checks out of date;&#xA;these checks **will be skipped**!&#xA;&#xA;Lint found an issue registry (`androidx.lifecycle.lint.LifecycleRuntimeIssueRegistry`)&#xA;which was compiled against an older version of lint&#xA;than this one. This is usually fine, but not in this&#xA;case; some basic verification shows that the lint&#xA;check jar references (for example) the following API&#xA;which is no longer valid in this version of lint:&#xA;org.jetbrains.kotlin.asJava.elements.KtLightModifierList#getKotlinOrigin(): org.jetbrains.kotlin.psi.KtModifierList&#xA;(Referenced from androidx/lifecycle/lint/LifecycleWhenChecksKt.class)&#xA;&#xA;Therefore, this lint check library is **not** included&#xA;in analysis. This affects the following lint checks:&#xA;`UnsafeLifecycleWhenUsage`,`RepeatOnLifecycleWrongUsage`&#xA;&#xA;Recompile the checks against the latest version, or if&#xA;this is a check bundled with a third-party library, see&#xA;if there is a more recent version available.&#xA;&#xA;Version of Lint API this lint check is using is 14.&#xA;The Lint API version currently running is 16 (8.7+).">
         <location
-            file="$GRADLE_USER_HOME/caches/9.9.3/transforms/c0a7af7264f0a688bf51760e761b987f/transformed/lifecycle-runtime-ktx-2.6.2/jars/lint.jar"/>
+            file="$GRADLE_USER_HOME/caches/9.9.4/transforms/d1f4d5f53a1ef735d81c4cb8992bc5c6/transformed/lifecycle-runtime-ktx-2.6.2/jars/lint.jar"/>
     </issue>
 
     <issue

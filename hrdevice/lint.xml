@@ -2,4 +2,5 @@
 <lint>
     <!-- Ignore warning, let the AGP update manage the gradle version -->
     <issue id="AndroidGradlePluginVersion,BidiSpoofing" severity="ignore" />
+    <issue id="GradleDependency" severity="warning" />
 </lint>
