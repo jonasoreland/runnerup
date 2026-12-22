@@ -10,4 +10,5 @@
     <issue id="IconMissingDensityFolder" severity="ignore" />
     <!-- Ignore warning, let the AGP update manage the gradle version -->
     <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="GradleDependency" severity="warning" />
 </lint>

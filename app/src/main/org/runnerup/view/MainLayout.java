@@ -79,6 +79,7 @@ public class MainLayout extends AppCompatActivity {
 
   private ViewPager2 pager;
 
+  @SuppressLint("SourceLockedOrientationActivity")
   @Override
   public void onCreate(Bundle savedInstanceState) {
     EdgeToEdge.enable(this);
