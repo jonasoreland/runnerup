@@ -200,7 +200,9 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
   private Call newUploadCall(RequestBody body, String idempotencyKey) {
     Request.Builder request = new Request.Builder().url(url + UPLOAD_URL_PATH).post(body);
     if (idempotencyKey != null) {
-      request.header("Idempotency-Key", idempotencyKey);
+      // A Structured Field String: Endurain 0.22 refuses a bare token with 400; older releases keep
+      // the quotes as part of the key.
+      request.header("Idempotency-Key", "\"" + idempotencyKey + "\"");
     }
     return getClient().newCall(request.build());
   }
@@ -243,7 +245,7 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
       StringWriter writer = new StringWriter();
       gpx.export(mID, writer);
       // A retry returns the first import instead of importing twice. Hash the file, not just the
-      // activity: Endurain answers 409 to a key reused with a different file, e.g. after an edit.
+      // activity: Endurain refuses a key reused with a different file, e.g. after an edit.
       String idempotencyKey =
           "runnerup-" + mID + "-" + Encryption.toHex(Encryption.SHA1(writer.toString()));
       s = uploadFile(writer, fileBase, FileFormats.GPX.getValue(), idempotencyKey);
