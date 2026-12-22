@@ -69,14 +69,14 @@ public class LapPaceTest {
   @Test
   public void shouldStateFinishedLapWhenLapResetsInSameTick() {
     assertCuesDescribeFinishedLaps(
-        1000.0 / 360, 1000.0 / 180, false); // 6:00 /km, sprint at 3:00 /km
+        1000.0 / 360, 1000.0 / 180, false, false); // 6:00 /km, sprint at 3:00 /km
   }
 
   /** At these speeds every lap resets one tick before the cue, so the cue reads the new lap. */
   @Test
   public void shouldStateFinishedLapWhenLapResetsOneTickEarlier() {
     assertCuesDescribeFinishedLaps(
-        1000.0 / 330, 1000.0 / 180, false); // 5:30 /km, sprint at 3:00 /km
+        1000.0 / 330, 1000.0 / 180, false, false); // 5:30 /km, sprint at 3:00 /km
   }
 
   /**
@@ -85,7 +85,56 @@ public class LapPaceTest {
   @Test
   public void shouldStateFinishedLapWhenLapButtonPressedJustBeforeCue() {
     assertCuesDescribeFinishedLaps(
-        1000.0 / 300, 1000.0 / 180, true); // 5:00 /km, sprint at 3:00 /km
+        1000.0 / 300, 1000.0 / 180, true, false); // 5:00 /km, sprint at 3:00 /km
+  }
+
+  /** The end of lap cue and the distance cue fire in the same tick, so only one is spoken. */
+  @Test
+  public void shouldSpeakOnceWhenEndOfLapCueIsInSameTick() {
+    assertCuesDescribeFinishedLaps(
+        1000.0 / 360, 1000.0 / 180, false, true); // 6:00 /km, sprint at 3:00 /km
+  }
+
+  /** The end of lap cue fires one tick before the distance cue, which should be suppressed. */
+  @Test
+  public void shouldSpeakOnceWhenEndOfLapCueIsOneTickEarlier() {
+    assertCuesDescribeFinishedLaps(
+        1000.0 / 330, 1000.0 / 180, false, true); // 5:30 /km, sprint at 3:00 /km
+  }
+
+  /**
+   * The lap button is pressed once just after the start, so every autolap ends one tick after each
+   * km. The distance cue fires a few meters before the end of lap cue and should be suppressed.
+   *
+   * <p>These speeds move an exact binary fraction of a meter per tick (1.5625 m and 2.5 m), so the
+   * distances have no rounding errors and every km happens the same way.
+   */
+  @Test
+  public void shouldSpeakOnceWhenEndOfLapCueIsJustAfterKm() {
+    double runMetersPerSecond = 3.125; // 5:20 /km
+    double sprintMetersPerSecond = 5; // 3:20 /km
+    Workout workout = createWorkout(true, true);
+    List<Double> lapPaces = recordLapPaces(workout);
+    Tracker mockTracker = startWorkout(workout);
+
+    double meters = 0;
+    for (int tick = 1; meters < TOTAL_RUN_METERS; tick++) {
+      if (tick == 2) {
+        // Too short a lap for the end of lap cue, but it moves every autolap one tick past the km
+        workout.onNewLapOrNextStep();
+      }
+      meters += metersPerTick(meters, runMetersPerSecond, sprintMetersPerSecond);
+      tick(workout, mockTracker, tick, meters);
+    }
+
+    assertEquals("number of cues", 3, lapPaces.size());
+    for (int i = 0; i < lapPaces.size(); i++) {
+      assertEquals(
+          "lap pace in cue " + (i + 1),
+          finishedLapPace(runMetersPerSecond, sprintMetersPerSecond),
+          lapPaces.get(i),
+          0.005);
+    }
   }
 
   /**
@@ -94,10 +143,45 @@ public class LapPaceTest {
    * SPRINT_METERS}, so the finished lap's pace differs from the pace at the start of the next lap.
    *
    * <p>Laps end by autolap, or if {@code useLapButton} is true, by pressing the lap button between
-   * the last tick before each km and the tick that reaches it.
+   * the last tick before each km and the tick that reaches it. If {@code endOfLapCue} is true, the
+   * end of lap cue is also on, and each km should still be spoken only once.
    */
   private static void assertCuesDescribeFinishedLaps(
-      double runMetersPerSecond, double sprintMetersPerSecond, boolean useLapButton) {
+      double runMetersPerSecond,
+      double sprintMetersPerSecond,
+      boolean useLapButton,
+      boolean endOfLapCue) {
+    Workout workout = createWorkout(!useLapButton, endOfLapCue);
+    List<Double> lapPaces = recordLapPaces(workout);
+    Tracker mockTracker = startWorkout(workout);
+
+    double meters = 0;
+    double nextLapButtonPress = LAP_METERS;
+    for (int tick = 1; meters < TOTAL_RUN_METERS; tick++) {
+      meters += metersPerTick(meters, runMetersPerSecond, sprintMetersPerSecond);
+
+      // If this tick reaches the next km, press the lap button just before it
+      if (useLapButton && meters >= nextLapButtonPress) {
+        workout.onNewLapOrNextStep(); // what RunActivity's lap button calls
+        nextLapButtonPress += LAP_METERS;
+      }
+
+      tick(workout, mockTracker, tick, meters);
+    }
+
+    // One cue per km, each with the pace of the lap that just finished
+    assertEquals("number of cues", 3, lapPaces.size());
+    for (int i = 0; i < lapPaces.size(); i++) {
+      assertEquals(
+          "lap pace in cue " + (i + 1),
+          finishedLapPace(runMetersPerSecond, sprintMetersPerSecond),
+          lapPaces.get(i),
+          0.005);
+    }
+  }
+
+  /** Builds the workout the same way as StartFragment.prepareWorkout(), with the phone's cues. */
+  private static Workout createWorkout(boolean autolap, boolean endOfLapCue) {
     // Settings: fall back to the app's own defaults, then turn on what the phone uses
     Resources res = mock(Resources.class);
     SharedPreferences prefs = mock(SharedPreferences.class);
@@ -105,19 +189,27 @@ public class LapPaceTest {
     when(prefs.getString(anyString(), anyString())).thenAnswer(inv -> inv.getArgument(1));
     when(prefs.getBoolean(anyString(), anyBoolean())).thenAnswer(inv -> inv.getArgument(1));
     when(prefs.getInt(anyString(), anyInt())).thenAnswer(inv -> inv.getArgument(1));
-    if (!useLapButton) {
+    if (autolap) {
       turnOn(prefs, R.string.pref_autolap_active); // every 1000 m by default
+    }
+    if (endOfLapCue) {
+      turnOn(prefs, R.string.cue_end_of_lap);
     }
     turnOn(prefs, R.string.cue_distance); // every 1000 m by default
     turnOn(prefs, R.string.cueinfo_total_distance);
     turnOn(prefs, R.string.cueinfo_lap_pace);
 
-    // Build the workout the same way as StartFragment.prepareWorkout()
     final Workout workout = WorkoutBuilder.createDefaultWorkout(res, prefs, null);
     WorkoutBuilder.prepareWorkout(res, prefs, workout);
     WorkoutBuilder.addAudioCuesToWorkout(res, workout, prefs, prefs);
+    return workout;
+  }
 
-    // Record what the distance cue sees at the moment it is spoken
+  /**
+   * Records the lap pace of every spoken cue. The distance cue and the end of lap cue share one
+   * list of feedback, so this hears both.
+   */
+  private static List<Double> recordLapPaces(Workout workout) {
     final List<Double> lapPaces = new ArrayList<>();
     Feedback recorder =
         new Feedback() {
@@ -147,8 +239,11 @@ public class LapPaceTest {
           }
         };
     findDistanceTrigger(workout).triggerAction.add(recorder);
+    return lapPaces;
+  }
 
-    // Start the workout the same way as Tracker.start()
+  /** Starts the workout the same way as Tracker.start(). */
+  private static Tracker startWorkout(Workout workout) {
     Tracker mockTracker = mock(Tracker.class);
     workout.setTracker(mockTracker);
     // Without text to speech, Workout never clears its filter for repeated cues
@@ -157,36 +252,26 @@ public class LapPaceTest {
     workout.onBind(workout, bindValues);
     workout.onInit(workout);
     workout.onStart(Scope.ACTIVITY, workout);
+    return mockTracker;
+  }
 
-    double meters = 0;
-    double nextLapButtonPress = LAP_METERS;
-    for (int tick = 1; meters < TOTAL_RUN_METERS; tick++) {
-      long ms = tick * TICK_MS; // the app ticks every 500 ms
-      boolean sprinting = meters % LAP_METERS >= LAP_METERS - SPRINT_METERS;
-      meters += (sprinting ? sprintMetersPerSecond : runMetersPerSecond) * TICK_S;
+  /** Feeds in one data point, then lets the app react to it. The app ticks every 500 ms. */
+  private static void tick(Workout workout, Tracker mockTracker, int tick, double meters) {
+    when(mockTracker.getTimeMs()).thenReturn(tick * TICK_MS);
+    when(mockTracker.getDistance()).thenReturn(meters);
+    workout.onTick();
+  }
 
-      // 0. If this tick reaches the next km, press the lap button just before it
-      if (useLapButton && meters >= nextLapButtonPress) {
-        workout.onNewLapOrNextStep(); // what RunActivity's lap button calls
-        nextLapButtonPress += LAP_METERS;
-      }
+  private static double metersPerTick(
+      double meters, double runMetersPerSecond, double sprintMetersPerSecond) {
+    boolean sprinting = meters % LAP_METERS >= LAP_METERS - SPRINT_METERS;
+    return (sprinting ? sprintMetersPerSecond : runMetersPerSecond) * TICK_S;
+  }
 
-      // 1. Feed in the data point
-      when(mockTracker.getTimeMs()).thenReturn(ms);
-      when(mockTracker.getDistance()).thenReturn(meters);
-
-      // 2. Let the app react to it
-      workout.onTick();
-    }
-
-    // One cue per km, each with the pace of the lap that just finished
-    double finishedLapPace =
-        ((LAP_METERS - SPRINT_METERS) / runMetersPerSecond + SPRINT_METERS / sprintMetersPerSecond)
-            / LAP_METERS;
-    assertEquals("number of cues", 3, lapPaces.size());
-    for (int i = 0; i < lapPaces.size(); i++) {
-      assertEquals("lap pace in cue " + (i + 1), finishedLapPace, lapPaces.get(i), 0.005);
-    }
+  private static double finishedLapPace(double runMetersPerSecond, double sprintMetersPerSecond) {
+    return ((LAP_METERS - SPRINT_METERS) / runMetersPerSecond
+            + SPRINT_METERS / sprintMetersPerSecond)
+        / LAP_METERS;
   }
 
   private static void turnOn(SharedPreferences prefs, int settingId) {
