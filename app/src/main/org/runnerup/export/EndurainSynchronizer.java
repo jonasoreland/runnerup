@@ -242,6 +242,7 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
       String fileBase = FileNameHelper.getExportFileNameWithModel(startTime, sport.TapiriikType());
 
       GPX gpx = new GPX(db, ExportOptions.getDefault(), simplifier);
+      gpx.setTrackType(activityType(sport));
       StringWriter writer = new StringWriter();
       gpx.export(mID, writer);
       // A retry returns the first import instead of importing twice. Hash the file, not just the
@@ -255,6 +256,30 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
       s.ex = e;
     }
     return s;
+  }
+
+  /**
+   * The sport name Endurain reads from the GPX {@code <type>}. The GPX default sends walks as
+   * "Running", and Endurain has no orienteering.
+   */
+  static String activityType(Sport sport) {
+    switch (sport) {
+      case RUNNING:
+      case ORIENTEERING:
+        return "running";
+      case WALKING:
+        return "walking";
+      case BIKING:
+        return "cycling";
+      case STATIONARY_BIKE:
+        return "indoor_cycling";
+      case TREADMILL:
+        return "treadmill";
+      case GYM:
+        return "strength_training";
+      default:
+        return "workout";
+    }
   }
 
   private Status uploadFile(
