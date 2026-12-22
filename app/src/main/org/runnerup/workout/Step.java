@@ -294,8 +294,8 @@ public class Step implements TickComponent {
       double distance, double prevDistance, double refDist, double time) {
     return distance >= refDist
         ||
-        // autolap if this point is closer to the limit then next point
-        // (assuming the time/speed is is the same to next tick, but this should even out)
+        // autolap if this point is closer to the limit than the next point
+        // (assuming the time/speed is the same to next tick, but this should even out)
         prevDistance > 0
             && time > mPrevTickStepTime
             && (distance + (distance - prevDistance) / 2) >= refDist;
