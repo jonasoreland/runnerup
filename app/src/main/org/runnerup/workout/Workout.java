@@ -337,6 +337,7 @@ public class Workout implements WorkoutComponent, WorkoutInfo {
     return 0;
   }
 
+  /** Returns time in seconds */
   @Override
   public double getTime(Scope scope) {
     switch (scope) {
