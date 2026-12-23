@@ -47,6 +47,12 @@ public class Step implements TickComponent {
   /** Triggers */
   final ArrayList<Trigger> triggers = new ArrayList<>();
 
+  // Saved finished lap time and dist to get lap pace if its read occurs just after new lap starts
+  Double prevLapDist = null;
+  Double prevLapTime = null;
+  // How long after a new lap starts to keep reporting the finished lap
+  private static final double RECENT_LAP_SECONDS = 1;
+
   /**
    * @return the name
    */
@@ -294,8 +300,8 @@ public class Step implements TickComponent {
       double distance, double prevDistance, double refDist, double time) {
     return distance >= refDist
         ||
-        // autolap if this point is closer to the limit then next point
-        // (assuming the time/speed is is the same to next tick, but this should even out)
+        // autolap if this point is closer to the limit than the next point
+        // (assuming the time/speed is the same to next tick, but this should even out)
         prevDistance > 0
             && time > mPrevTickStepTime
             && (distance + (distance - prevDistance) / 2) >= refDist;
@@ -412,13 +418,23 @@ public class Step implements TickComponent {
     return 0;
   }
 
+  /**
+   * Returns finished lap speed if scope is lap and lap pace read occurs just after a new lap starts
+   * instead of just before to read finished lap's pace. Otherwise, it returns the scope's speed.
+   */
   public double getSpeed(Workout w, Scope s) {
     double t = getTime(w, s);
     double d = getDistance(w, s);
-    if (t != 0) {
-      return d / t;
+    boolean isPrevLapDataSaved = prevLapDist != null && prevLapTime != null;
+    boolean isLapJustStarted = t <= RECENT_LAP_SECONDS && s == Scope.LAP;
+    // If lap pace read occurs just after the new lap starts instead of before
+    if (isLapJustStarted && isPrevLapDataSaved && prevLapTime != 0) {
+      return prevLapDist / prevLapTime;
     }
-    return 0;
+    if (t == 0) {
+      return 0;
+    }
+    return d / t;
   }
 
   public double getHeartbeats(Workout w, Scope s) {

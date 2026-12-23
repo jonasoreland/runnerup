@@ -20,8 +20,9 @@ package org.runnerup.workout;
 import android.util.Log;
 
 /**
- * This suppression is for suppressing interval (distance) triggers really close too end of lap
- * (currently 5 meters)
+ * This suppression is for suppressing interval (distance) triggers really close to end of lap
+ * (currently {@code lapDistTriggerThreshold}) or if the lap just started ({@code
+ * newLapGracePeriodS})
  *
  * @author jonas
  */
@@ -42,7 +43,10 @@ public class EndOfLapSuppression extends TriggerSuppression {
   private double lapDuration = 0;
 
   private static final double lapTimeLimit = 10; // seconds
-  private static final double lapDistanceLimit = 5; // meters
+  private static final double lapDistTriggerThreshold = 5; // meters
+
+  /** In seconds */
+  private static final double newLapGracePeriodS = 1;
 
   private static final double minTimeLimit = 3; // suppress Event.COMPLETED if lap/step is
   // shorter than this
@@ -99,7 +103,9 @@ public class EndOfLapSuppression extends TriggerSuppression {
     }
 
     double distance = w.getDistance(Scope.LAP);
-    if ((distance - lapDuration) == lapDistanceLimit) {
+    final boolean isNearLapBoundary = Math.abs(distance - lapDuration) <= lapDistTriggerThreshold;
+    final boolean isNewLapJustStarted = w.getTime(Scope.LAP) <= newLapGracePeriodS;
+    if (isNearLapBoundary || isNewLapJustStarted) {
       Log.i(
           getClass().getName(),
           "suppressing trigger! distance: " + distance + ", lapDistance: " + lapDuration);
@@ -130,7 +136,8 @@ public class EndOfLapSuppression extends TriggerSuppression {
       case SPEED:
         return false;
       case DISTANCE:
-        return Math.abs(w.getDistance(Scope.STEP) - s.getDurationValue()) <= lapDistanceLimit;
+        return Math.abs(w.getDistance(Scope.STEP) - s.getDurationValue())
+            <= lapDistTriggerThreshold;
       case TIME:
         return Math.abs(w.getTime(Scope.STEP) - s.getDurationValue()) <= lapTimeLimit;
       default:

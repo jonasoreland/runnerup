@@ -229,6 +229,9 @@ public class Workout implements WorkoutComponent, WorkoutInfo {
   public void onNewLap() {
     initFeedback();
     if (currentStep != null) {
+      // Save finished lap so that cue that occurs just after a new lap reports the finished lap
+      currentStep.prevLapDist = get(Scope.LAP, Dimension.DISTANCE);
+      currentStep.prevLapTime = getTime(Scope.LAP);
       currentStep.onComplete(Scope.LAP, this);
       currentStep.onStart(Scope.LAP, this);
     }
@@ -334,6 +337,7 @@ public class Workout implements WorkoutComponent, WorkoutInfo {
     return 0;
   }
 
+  /** Returns time in seconds */
   @Override
   public double getTime(Scope scope) {
     switch (scope) {

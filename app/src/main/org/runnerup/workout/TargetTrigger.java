@@ -68,7 +68,7 @@ public class TargetTrigger extends Trigger {
 
     minGraceCount = graceSeconds;
     skip_values = (5 * movingAverage) / 100; // ignore 5% lowest and
-    // 5% higest values
+    // 5% highest values
 
     reset();
   }

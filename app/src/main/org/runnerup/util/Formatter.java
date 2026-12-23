@@ -504,9 +504,9 @@ public class Formatter implements OnSharedPreferenceChangeListener {
   }
 
   private String cuePace(double meters_per_second) {
-    // Cue cut-off for stopped is set to some minimal meaningful reportable pace
-    final double cueStoppedPace = km_meters / 20 / 60;
-    if (Double.isNaN(meters_per_second) || meters_per_second <= cueStoppedPace) {
+    // Cut-off speed for "stopped" cue in m/s (1 km per 20 min or a 20:00/km pace)
+    final double cueStoppedSpeed = km_meters / 20 / 60;
+    if (Double.isNaN(meters_per_second) || meters_per_second <= cueStoppedSpeed) {
       return cueResources.getString(R.string.cue_stopped);
     }
     int seconds_per_unit = (int) Math.round(base_meters / meters_per_second);
