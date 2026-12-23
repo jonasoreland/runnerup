@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ Copyright (C) 2012 jonas.oreland@gmail.com
+  ~
+  ~  This program is free software: you can redistribute it and/or modify
+  ~  it under the terms of the GNU General Public License as published by
+  ~  the Free Software Foundation, either version 3 of the License, or
+  ~  (at your option) any later version.
+  ~
+  ~  This program is distributed in the hope that it will be useful,
+  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~  GNU General Public License for more details.
+  ~
+  ~  You should have received a copy of the GNU General Public License
+  ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="fill_parent"
+    android:layout_height="fill_parent"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/dialog_padding_horiz"
+    android:paddingTop="@dimen/dialog_padding_vert"
+    android:paddingRight="@dimen/dialog_padding_horiz"
+    android:paddingBottom="@dimen/dialog_padding_vert">
+
+    <TextView
+        android:id="@+id/github_textViewAuthNotice"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:textAppearance="?android:attr/textAppearanceSmall" />
+
+    <TableLayout
+        android:layout_width="fill_parent"
+        android:layout_height="wrap_content">
+
+        <TableRow
+            android:id="@+id/github_table_row_repo"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:importantForAccessibility="no"
+                android:text="@string/Repository" />
+
+            <EditText
+                android:id="@+id/github_repo"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="@string/Repository"
+                android:inputType="text"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                tools:ignore="AutoFill" />
+
+        </TableRow>
+
+        <TableRow
+            android:id="@+id/github_table_row_directory"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:importantForAccessibility="no"
+                android:text="@string/Directory" />
+
+            <EditText
+                android:id="@+id/github_directory"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="@string/Directory"
+                android:inputType="text"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                tools:ignore="AutoFill" />
+
+        </TableRow>
+
+        <TableRow
+            android:id="@+id/github_table_row_token"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:importantForAccessibility="no"
+                android:text="@string/Personal_access_token" />
+
+            <EditText
+                android:id="@+id/github_token"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:autofillHints="password"
+                android:hint="@string/Personal_access_token"
+                android:inputType="textPassword"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                tools:ignore="UnusedAttribute" />
+
+        </TableRow>
+
+        <TableRow
+            android:id="@+id/github_table_row_prefix"
+            android:layout_width="fill_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:importantForAccessibility="no"
+                android:text="@string/Branch_name_prefix" />
+
+            <EditText
+                android:id="@+id/github_branch_prefix"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="@string/Branch_name_prefix"
+                android:inputType="text"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                tools:ignore="AutoFill" />
+
+        </TableRow>
+
+    </TableLayout>
+
+    <CheckBox
+        android:id="@+id/github_show_token"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:layout_marginTop="8dp"
+        android:minWidth="48dp"
+        android:minHeight="48dp"
+        android:text="@string/Show_password" />
+
+    <CheckBox
+        android:id="@+id/github_new_branch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:minWidth="48dp"
+        android:minHeight="48dp"
+        android:text="@string/Create_commit_in_new_branch" />
+
+</LinearLayout>
