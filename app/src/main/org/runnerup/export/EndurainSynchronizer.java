@@ -21,9 +21,14 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.text.TextUtils;
+import android.util.Base64;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import okhttp3.FormBody;
 import okhttp3.MediaType;
 import okhttp3.MultipartBody;
@@ -47,6 +52,7 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
   public static final String NAME = "Endurain";
 
   private static final String TOKEN_URL_PATH = "/api/v1/auth/login";
+  private static final String TOKEN_EXCHANGE_URL_PATH = "/api/v1/auth/sessions/%s/tokens";
   private static final String UPLOAD_URL_PATH = "/api/v1/activities/create/upload";
 
   private long id = 0;
@@ -131,9 +137,10 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
 
   private Status parseAuthData(JSONObject obj) {
     try {
-      if (obj.has("access_token")) {
-        access_token = obj.getString("access_token");
+      if (obj == null || !obj.has("access_token")) {
+        return Status.ERROR;
       }
+      access_token = obj.getString("access_token");
       hasCorrectConfig = true;
       return Status.OK;
 
@@ -166,8 +173,15 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
 
     try {
       OkHttpClient client = getAuthClient();
+      // PKCE is required for mobile clients from Endurain v0.21, older servers ignore it
+      String codeVerifier = createCodeVerifier();
       RequestBody formBody =
-          new FormBody.Builder().add("username", username).add("password", password).build();
+          new FormBody.Builder()
+              .add("username", username)
+              .add("password", password)
+              .add("code_challenge", createCodeChallenge(codeVerifier))
+              .add("code_challenge_method", "S256")
+              .build();
 
       Request request = new Request.Builder().url(url + TOKEN_URL_PATH).post(formBody).build();
 
@@ -176,6 +190,9 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
       if (response.isSuccessful()) {
         JSONObject obj = new JSONObject(response.body() != null ? response.body().string() : "");
         response.close();
+        if (!obj.has("access_token") && "exchange".equals(obj.optString("next_step"))) {
+          obj = exchangeCodeVerifier(client, obj.getString("session_id"), codeVerifier);
+        }
         return parseAuthData(obj);
       }
 
@@ -184,6 +201,38 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
     } catch (Exception e) {
       return Status.ERROR;
     }
+  }
+
+  private JSONObject exchangeCodeVerifier(
+      OkHttpClient client, String sessionId, String codeVerifier) throws Exception {
+    JSONObject body = new JSONObject();
+    body.put("code_verifier", codeVerifier);
+    Request request =
+        new Request.Builder()
+            .url(url + String.format(TOKEN_EXCHANGE_URL_PATH, sessionId))
+            .post(RequestBody.create(body.toString(), MediaType.parse("application/json")))
+            .build();
+    try (Response response = client.newCall(request).execute()) {
+      if (!response.isSuccessful() || response.body() == null) {
+        return null;
+      }
+      return new JSONObject(response.body().string());
+    }
+  }
+
+  static String createCodeVerifier() {
+    byte[] bytes = new byte[32];
+    new SecureRandom().nextBytes(bytes);
+    return base64Url(bytes);
+  }
+
+  static String createCodeChallenge(String codeVerifier) throws NoSuchAlgorithmException {
+    MessageDigest digest = MessageDigest.getInstance("SHA-256");
+    return base64Url(digest.digest(codeVerifier.getBytes(StandardCharsets.US_ASCII)));
+  }
+
+  private static String base64Url(byte[] bytes) {
+    return Base64.encodeToString(bytes, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
   }
 
   private OkHttpClient getAuthClient() {
