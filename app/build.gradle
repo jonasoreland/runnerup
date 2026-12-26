@@ -1,4 +1,7 @@
-apply plugin: 'com.android.application'
+plugins {
+    id 'com.android.application'
+    alias libs.plugins.compose.compiler
+}
 
 def getGitHash = providers.exec {
     commandLine('git', 'rev-parse', '--short', 'HEAD')
@@ -21,24 +24,26 @@ android {
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
-            java.srcDirs = ['src/main']
+            def mainSrcDirs = ['src/main']
             if (rootProject.ext.allowNonFree) {
-                java.srcDirs += ['src/play']
+                mainSrcDirs += 'src/play'
             } else {
-                java.srcDirs += ['src/nonplay']
+                mainSrcDirs += 'src/nonplay'
             }
             if (rootProject.ext.enableWear) {
-                java.srcDirs += ['src/wear']
+                mainSrcDirs += 'src/wear'
             } else {
-                java.srcDirs += ['src/nonwear']
+                mainSrcDirs += 'src/nonwear'
             }
             if (rootProject.ext.noMap) {
-                java.srcDirs += ['src/nomap']
+                mainSrcDirs += 'src/nomap'
             } else if (rootProject.ext.mapboxEnabled) {
-                java.srcDirs += ['src/mapbox']
+                mainSrcDirs += 'src/mapbox'
             } else {
-                java.srcDirs += ['src/osmdroid']
+                mainSrcDirs += 'src/osmdroid'
             }
+            java.srcDirs = mainSrcDirs
+            kotlin.directories.addAll(mainSrcDirs)
             // renderscript.srcDirs = java.srcDirs
             res.srcDirs = ['res']
             assets.srcDirs = ['assets']
@@ -127,6 +132,7 @@ android {
         aidl = true
         buildConfig = true
         resValues = true
+        compose = true
     }
     androidResources {
         generateLocaleConfig = true
@@ -159,6 +165,14 @@ dependencies {
     implementation project(':common')
     implementation project(':hrdevice')
 
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.ui
+    implementation libs.compose.ui.graphics
+    implementation libs.compose.ui.tooling.preview
+    implementation libs.compose.material3
+    implementation libs.activity.compose
+    debugImplementation libs.compose.ui.tooling
+
     implementation libs.annotation
     implementation libs.appcompat
     implementation libs.preference
@@ -186,6 +200,11 @@ dependencies {
 
     testImplementation libs.junit
     testImplementation libs.mockito.core
+    testImplementation libs.robolectric
+    testImplementation libs.androidx.test.core.ktx
+    testImplementation libs.androidx.test.ext.junit.ktx
+    testImplementation libs.androidx.test.runner
+
 }
 
 def props = new Properties()
