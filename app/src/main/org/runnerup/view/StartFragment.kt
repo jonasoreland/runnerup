@@ -276,7 +276,7 @@ class StartFragment : Fragment(), TickListener, GpsInformation {
         bindGpsTracker()
         mGpsStatus = GpsStatus(context)
         val notificationManager = ContextCompat.getSystemService(context, NotificationManager::class.java)
-        notificationStateManager = NotificationStateManager(NotificationManagerDisplayStrategy(notificationManager))
+        //notificationStateManager = NotificationStateManager(NotificationManagerDisplayStrategy(notificationManager))
         gpsSearchingState = GpsSearchingState(context, this)
         gpsBoundState = GpsBoundState(context)
 
