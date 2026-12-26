@@ -8,19 +8,24 @@ java_version = "17"
 buildToolsVersion = '37.0.0'
 # versions
 activity = "1.13.1"
+androidxTestCore = "1.7.0"
+androidxTestExtJunit = "1.3.0"
+androidxTestRunner = "1.7.0"
 annotation = "1.11.0"
 appcompat = "1.8.0"
+composeBom = "2026.12.00"
 constraintlayout = "2.2.2"
 core = "1.20.0"
 coreLocationAltitude = "1.0.1"
 diffplugSpotless = "8.12.0"
 fragment = "1.9.2"
-gradle = "9.5.3"
+gradlePlugin = "9.5.3"
 googlePlayServices = "21.4.0"
 googlePlayServicesWearable = "20.0.1"
 googleWear = "2.9.0"
 hamcrest = "3.0"
 junit = "4.13.2"
+kotlin = "2.5.0"
 material = "1.14.0"
 mapboxMaps = "11.32.1"
 mockitoCore = "5.25.0"
@@ -28,6 +33,7 @@ mpchartlib = "v4.0.1"
 okhttp = "5.5.1"
 osmdroid = "6.1.20"
 preference = "1.2.1"
+robolectric = "4.18.1"
 viewpager2 = "1.1.0"
 wear = "1.4.0"
 wearOngoing = "1.1.1"
@@ -35,14 +41,24 @@ wearableVersion = "2.9.0"
 
 [libraries]
 activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
+activity-compose = { group = "androidx.activity", name = "activity-compose" }
+androidx-test-core-ktx = { group = "androidx.test", name = "core-ktx", version.ref = "androidxTestCore" }
+androidx-test-ext-junit-ktx = { group = "androidx.test.ext", name = "junit-ktx", version.ref = "androidxTestExtJunit" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
 annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { group = "androidx.compose.ui", name = "ui" }
+compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 core = { group = "androidx.core", name = "core", version.ref = "core" }
 core-location-altitude = { group = "androidx.core", name = "core-location-altitude", version.ref = "coreLocationAltitude" }
 fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 google-wearable = { group = "com.google.android.wearable", name = "wearable", version.ref = "wearableVersion" }
-gradle = { group = "com.android.tools.build", name = "gradle", version.ref = "gradle" }
+gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "gradlePlugin" }
 hamcrest = { module = "org.hamcrest:hamcrest", version.ref = "hamcrest" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 mapbox-maps = { group = "com.mapbox.maps", name = "android-ndk27", version.ref = "mapboxMaps" }
@@ -54,6 +70,7 @@ osmdroid = { group = "org.osmdroid", name = "osmdroid-android", version.ref = "o
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "googlePlayServices" }
 play-services-wearable = { group = "com.google.android.gms", name = "play-services-wearable", version.ref = "googlePlayServicesWearable" }
 preference = { group = "androidx.preference", name = "preference", version.ref = "preference" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 support-wearable = { group = "com.google.android.support", name = "wearable", version.ref = "googleWear" }
 viewpager2 = { group = "androidx.viewpager2", name = "viewpager2", version.ref = "viewpager2" }
 wear = { group = "androidx.wear", name = "wear", version.ref = "wear" }
@@ -61,3 +78,4 @@ wear-ongoing = { group = "androidx.wear", name = "wear-ongoing", version.ref = "
 
 [plugins]
 diffplug-spotless = { id = "com.diffplug.spotless", version.ref = "diffplugSpotless" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
