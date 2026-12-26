@@ -26,10 +26,12 @@ public class TargetTrigger extends Trigger {
   private boolean inited = false;
   private boolean paused = false;
 
-  private int graceCount = 30; //
+  // Lets the moving average fill after a step start or resume; never longer than the setting.
+  private static final int MAX_INITIAL_GRACE_SECONDS = 20;
 
-  @SuppressWarnings("FieldCanBeLocal")
-  private final int initialGrace = 20;
+  private int graceCount;
+
+  private final int initialGrace;
 
   private final int minGraceCount; //
 
@@ -67,6 +69,7 @@ public class TargetTrigger extends Trigger {
     measure_distance = new double[movingAverage];
 
     minGraceCount = graceSeconds;
+    initialGrace = Math.min(graceSeconds, MAX_INITIAL_GRACE_SECONDS);
     skip_values = (5 * movingAverage) / 100; // ignore 5% lowest and
     // 5% higest values
 
