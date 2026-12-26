@@ -2,7 +2,12 @@ apply plugin: 'com.android.application'
 
 android {
     namespace = 'org.runnerup'
-    compileSdk = new BigDecimal(libs.versions.compileSdk.get())
+    def parts = libs.versions.compileSdk.get().tokenize('.')
+    compileSdk {
+        version = release(parts[0].toInteger()) {
+            minorApiLevel = parts.size() > 1 ? parts[1].toInteger() : 0
+        }
+    }
     buildToolsVersion = libs.versions.buildToolsVersion.get()
 
     compileOptions {
@@ -12,7 +17,7 @@ android {
 
     defaultConfig {
         minSdk = 25
-        targetSdk = new BigDecimal(libs.versions.targetSdk.get())
+        targetSdk = libs.versions.targetSdk.get().toInteger()
         versionName = rootProject.ext.versionName
         versionCode = rootProject.ext.latestBaseVersionCode + rootProject.ext.versionCode + 1
         applicationId = rootProject.ext.applicationId

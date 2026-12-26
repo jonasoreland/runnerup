@@ -5,7 +5,12 @@ def getGitHash = providers.exec {
 }.standardOutput.asText.get().strip()
 
 android {
-    compileSdk = new BigDecimal(libs.versions.compileSdk.get())
+    def parts = libs.versions.compileSdk.get().tokenize('.')
+    compileSdk {
+        version = release(parts[0].toInteger()) {
+            minorApiLevel = parts.size() > 1 ? parts[1].toInteger() : 0
+        }
+    }
     buildToolsVersion = libs.versions.buildToolsVersion.get()
     namespace = 'org.runnerup'
     compileOptions {
@@ -47,8 +52,7 @@ android {
             dimension = "all"
             // multidexing support, min play support
             minSdk = libs.versions.minSdk.get().toInteger()
-            compileSdk = new BigDecimal(libs.versions.compileSdk.get())
-            targetSdk = new BigDecimal(libs.versions.targetSdk.get())
+            targetSdk = libs.versions.targetSdk.get().toInteger()
             versionName = rootProject.ext.versionName
             versionCode = rootProject.ext.latestBaseVersionCode + rootProject.ext.versionCode
         }

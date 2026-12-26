@@ -1,8 +1,8 @@
 [versions]
 # also .github/workflows/actions.yml
-compileSdk = "37.1"
+compileSdk = "37.2"
 minSdk = "24"
-targetSdk = "37.1"
+targetSdk = "37"
 java_version = "17"
 # also .github/workflows/actions.yml
 buildToolsVersion = '37.0.0'
