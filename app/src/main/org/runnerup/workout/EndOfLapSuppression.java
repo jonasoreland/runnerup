@@ -21,8 +21,7 @@ import android.util.Log;
 
 /**
  * This suppression is for suppressing interval (distance) triggers really close to end of lap
- * (currently {@code lapDistTriggerThreshold}) or if the lap just started ({@code
- * newLapGracePeriodS})
+ * (currently {@code lapDistanceLimit}) or if the lap just started ({@code newLapGracePeriodS})
  *
  * @author jonas
  */
@@ -40,10 +39,10 @@ public class EndOfLapSuppression extends TriggerSuppression {
       new EndOfLapSuppression(t_type.t_EndOfLap);
 
   private t_type suppressionType = t_type.t_Interval;
-  private double lapDuration = 0;
+  private double lapLength = 0; // meters
 
   private static final double lapTimeLimit = 10; // seconds
-  private static final double lapDistTriggerThreshold = 5; // meters
+  private static final double lapDistanceLimit = 5; // meters
 
   /** In seconds */
   private static final double newLapGracePeriodS = 1;
@@ -59,7 +58,7 @@ public class EndOfLapSuppression extends TriggerSuppression {
   }
 
   public EndOfLapSuppression(double lap) {
-    this.lapDuration = lap;
+    this.lapLength = lap;
   }
 
   public boolean suppress(Trigger trigger, Workout w) {
@@ -103,12 +102,12 @@ public class EndOfLapSuppression extends TriggerSuppression {
     }
 
     double distance = w.getDistance(Scope.LAP);
-    final boolean isNearLapBoundary = Math.abs(distance - lapDuration) <= lapDistTriggerThreshold;
+    final boolean isNearLapBoundary = Math.abs(distance - lapLength) <= lapDistanceLimit;
     final boolean isNewLapJustStarted = w.getTime(Scope.LAP) <= newLapGracePeriodS;
     if (isNearLapBoundary || isNewLapJustStarted) {
       Log.i(
           getClass().getName(),
-          "suppressing trigger! distance: " + distance + ", lapDistance: " + lapDuration);
+          "suppressing trigger! distance: " + distance + ", lapDistance: " + lapLength);
       return true;
     }
 
@@ -136,8 +135,7 @@ public class EndOfLapSuppression extends TriggerSuppression {
       case SPEED:
         return false;
       case DISTANCE:
-        return Math.abs(w.getDistance(Scope.STEP) - s.getDurationValue())
-            <= lapDistTriggerThreshold;
+        return Math.abs(w.getDistance(Scope.STEP) - s.getDurationValue()) <= lapDistanceLimit;
       case TIME:
         return Math.abs(w.getTime(Scope.STEP) - s.getDurationValue()) <= lapTimeLimit;
       default:
