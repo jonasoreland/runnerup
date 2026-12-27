@@ -48,8 +48,8 @@ public class Step implements TickComponent {
   final ArrayList<Trigger> triggers = new ArrayList<>();
 
   // Saved finished lap time and dist to get lap pace if its read occurs just after new lap starts
-  Double prevLapDist = null;
-  Double prevLapTime = null;
+  double prevLapDist = 0;
+  double prevLapTime = 0;
   // How long after a new lap starts to keep reporting the finished lap
   private static final double RECENT_LAP_SECONDS = 1;
 
@@ -425,10 +425,9 @@ public class Step implements TickComponent {
   public double getSpeed(Workout w, Scope s) {
     double t = getTime(w, s);
     double d = getDistance(w, s);
-    boolean isPrevLapDataSaved = prevLapDist != null && prevLapTime != null;
-    boolean isLapJustStarted = t <= RECENT_LAP_SECONDS && s == Scope.LAP;
+    boolean isLapJustStarted = t <= RECENT_LAP_SECONDS;
     // If lap pace read occurs just after the new lap starts instead of before
-    if (isLapJustStarted && isPrevLapDataSaved && prevLapTime != 0) {
+    if (s == Scope.LAP && isLapJustStarted && prevLapTime != 0) {
       return prevLapDist / prevLapTime;
     }
     if (t == 0) {
