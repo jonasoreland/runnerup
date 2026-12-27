@@ -51,7 +51,7 @@ public class Step implements TickComponent {
   double prevLapDist = 0;
   double prevLapTime = 0;
   // How long after a new lap starts to keep reporting the finished lap
-  private static final double RECENT_LAP_SECONDS = 1;
+  private static final double RECENT_LAP_SECONDS = 5;
 
   /**
    * @return the name
