@@ -43,7 +43,6 @@ public class EndOfLapSuppression extends TriggerSuppression {
 
   private static final double lapTimeLimit = 10; // seconds
   private static final double lapDistanceLimit = 5; // meters
-
   private static final double minTimeLimit = 3; // suppress Event.COMPLETED if lap/step is
   // shorter than this
   private static final double minDistanceLimit = 3; // suppress Event.COMPLETED if lap/step
