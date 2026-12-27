@@ -39,7 +39,10 @@ import org.runnerup.workout.feedback.RUTextToSpeech;
 public class LapPaceTest {
 
   private static final double TOTAL_RUN_METERS = 3500;
+
+  /** The app ticks every 500 ms. */
   private static final long TICK_MS = 500;
+
   private static final double TICK_S = TICK_MS / 1000.0;
 
   /** The app's default autolap and distance cue interval. */
@@ -124,7 +127,7 @@ public class LapPaceTest {
         workout.onNewLapOrNextStep();
       }
       meters += metersPerTick(meters, runMetersPerSecond, sprintMetersPerSecond);
-      tick(workout, mockTracker, tick, meters);
+      tick(workout, mockTracker, tick * TICK_MS, meters);
     }
 
     assertEquals("number of cues", 3, lapPaces.size());
@@ -166,7 +169,7 @@ public class LapPaceTest {
         nextLapButtonPress += LAP_METERS;
       }
 
-      tick(workout, mockTracker, tick, meters);
+      tick(workout, mockTracker, tick * TICK_MS, meters);
     }
 
     // One cue per km, each with the pace of the lap that just finished
@@ -255,9 +258,9 @@ public class LapPaceTest {
     return mockTracker;
   }
 
-  /** Feeds in one data point, then lets the app react to it. The app ticks every 500 ms. */
-  private static void tick(Workout workout, Tracker mockTracker, int tick, double meters) {
-    when(mockTracker.getTimeMs()).thenReturn(tick * TICK_MS);
+  /** Feeds in one data point, then lets the app react to it. */
+  private static void tick(Workout workout, Tracker mockTracker, long timeMs, double meters) {
+    when(mockTracker.getTimeMs()).thenReturn(timeMs);
     when(mockTracker.getDistance()).thenReturn(meters);
     workout.onTick();
   }
