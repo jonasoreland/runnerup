@@ -106,8 +106,9 @@ public class LapPaceTest {
   }
 
   /**
-   * The lap button is pressed once just after the start, so every autolap ends one tick after each
-   * km. The distance cue fires a few meters before the end of lap cue and should be suppressed.
+   * The lap button is pressed once just after the start, so every autolap ends five ticks after
+   * each km. The distance cue fires a few meters before the end of lap cue and should be
+   * suppressed.
    *
    * <p>These speeds move an exact binary fraction of a meter per tick (1.5625 m and 2.5 m), so the
    * distances have no rounding errors and every km happens the same way.
@@ -122,22 +123,42 @@ public class LapPaceTest {
 
     double meters = 0;
     for (int tick = 1; meters < TOTAL_RUN_METERS; tick++) {
-      if (tick == 2) {
-        // Too short a lap for the end of lap cue, but it moves every autolap one tick past the km
+      if (tick == 6) {
+        // Move every autolap five ticks past the km to test larger distances between distance cue
+        // and lap cue. Short lap also gets its own cue.
         workout.onNewLapOrNextStep();
       }
       meters += metersPerTick(meters, runMetersPerSecond, sprintMetersPerSecond);
       tick(workout, mockTracker, tick * TICK_MS, meters);
     }
 
-    assertEquals("number of cues", 3, lapPaces.size());
-    for (int i = 0; i < lapPaces.size(); i++) {
+    assertEquals("number of cues", 4, lapPaces.size());
+    // Skipping i = 0 manual lap button press; we are using the lap button press to test
+    // larger distance gaps between distance and lap cues.
+    for (int i = 1; i < lapPaces.size(); i++) {
       assertEquals(
           "lap pace in cue " + (i + 1),
           finishedLapPace(runMetersPerSecond, sprintMetersPerSecond),
           lapPaces.get(i),
           0.005);
     }
+  }
+
+  /**
+   * Test with GPS fixes from a real run. The distance cue comes 1.024s after the autolap, causing a
+   * duplicate audio cue because it is just outside the previous 1s limit.
+   */
+  @Test
+  public void shouldSpeakOnceIfDistanceCueNearAutolapCue() {
+    Workout workout = createWorkout(true, true);
+    List<Double> lapPaces = recordLapPaces(workout);
+    Tracker mockTracker = startWorkout(workout);
+
+    tick(workout, mockTracker, 410410, 996.88);
+    tick(workout, mockTracker, 411405, 999.12);
+    tick(workout, mockTracker, 412429, 1001.35);
+
+    assertEquals("number of cues", 1, lapPaces.size());
   }
 
   /**
