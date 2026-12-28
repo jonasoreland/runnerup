@@ -84,6 +84,23 @@ class MainComposeHost(context: Context, private val pager: ViewPager2) {
     init {
         pager.registerOnPageChangeCallback(
             object : ViewPager2.OnPageChangeCallback() {
+                private var scrollState = ViewPager2.SCROLL_STATE_IDLE
+                private var previousScrollState = ViewPager2.SCROLL_STATE_IDLE
+
+                override fun onPageScrollStateChanged(state: Int) {
+                    previousScrollState = scrollState
+                    scrollState = state
+                }
+
+                override fun onPageScrolled(position: Int, offset: Float, offsetPixels: Int) {
+                    // The icon follows a swipe, but not the animation after a tap on a tab
+                    val swiping = scrollState == ViewPager2.SCROLL_STATE_DRAGGING ||
+                        previousScrollState == ViewPager2.SCROLL_STATE_DRAGGING
+                    if (swiping) {
+                        selectedPage = if (offset < 0.5f) position else position + 1
+                    }
+                }
+
                 override fun onPageSelected(position: Int) {
                     selectedPage = position
                 }
@@ -106,7 +123,7 @@ fun MainScreen(pager: ViewPager2, selectedPage: Int, onPageSelected: (Int) -> Un
                 .weight(1f)
                 .fillMaxWidth(),
         )
-        Surface(shadowElevation = 8.dp) {
+        Surface {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

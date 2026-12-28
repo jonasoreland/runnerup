@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
@@ -422,7 +423,7 @@ private fun LapsTab(state: DetailUiState, bottomInset: Dp) {
         ),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(state.laps) { lap ->
+        itemsIndexed(state.laps) { index, lap ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -436,7 +437,9 @@ private fun LapsTab(state: DetailUiState, bottomInset: Dp) {
                     LapValue(lap.hr, Modifier.weight(1f))
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (index < state.laps.lastIndex) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
     }
 }
