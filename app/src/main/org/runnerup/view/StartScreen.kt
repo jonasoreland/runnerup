@@ -803,7 +803,7 @@ private fun StartStatusBar(
 }
 
 @Composable
-private fun SettingRow(
+internal fun SettingRow(
     label: String,
     value: String,
     enabled: Boolean = true,
@@ -835,7 +835,7 @@ private fun SettingRow(
 }
 
 @Composable
-private fun SingleChoiceDialog(
+internal fun SingleChoiceDialog(
     title: String,
     options: List<String>,
     selectedIndex: Int,
@@ -927,7 +927,7 @@ private fun DurationPickerDialog(
 }
 
 @Composable
-private fun DistancePickerDialog(
+internal fun DistancePickerDialog(
     title: String,
     initialMeters: Long,
     onDismiss: () -> Unit,

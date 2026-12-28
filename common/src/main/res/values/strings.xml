@@ -396,4 +396,6 @@
     <string name="import_cancelled">Import cancelled</string>
     <string name="export_cancelled">Export cancelled</string>
     <string name="import_error_invalid_database">Selected file is not a valid RunnerUp database!</string>
+    <string name="Navigate_back">Back</string>
+    <string name="More_options">More options</string>
 </resources>

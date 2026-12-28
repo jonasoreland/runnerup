@@ -13,33 +13,18 @@
   ~
   ~  You should have received a copy of the GNU General Public License
   ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.
-  -->
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="fill_parent"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal">
+    android:orientation="vertical"
+    android:visibility="gone">
 
     <TextView
-        android:id="@+id/reportlist_account_id"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/reportlist_account_name"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:clickable="true"
-        android:focusable="true"
-        android:onClick="onClickAccountName" />
-
-    <CheckBox
-        android:id="@+id/reportlist_sent"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="@string/Upload" />
-
+        android:layout_gravity="center"
+        android:text="@string/Heartrate_zones_distribution"
+        android:textAlignment="center"
+        android:textColor="@android:color/white" />
 </LinearLayout>

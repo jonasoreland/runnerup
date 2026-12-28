@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +37,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -237,14 +235,14 @@ fun RunScreen(
         Row(
             modifier = Modifier.fillMaxWidth(),
         ) {
-            RunActionButton(
+            GradientButton(
                 text = stringResource(CommonR.string.Lap),
                 iconRes = CommonR.drawable.ic_av_newlap,
                 brush = RunnerUpTheme.colors.actionButton,
                 onClick = onNewLap,
                 modifier = Modifier.weight(1f),
             )
-            RunActionButton(
+            GradientButton(
                 text = stringResource(
                     if (state.isPaused) CommonR.string.Resume else CommonR.string.Pause,
                 ),
@@ -258,7 +256,7 @@ fun RunScreen(
                 modifier = Modifier.weight(1f),
             )
         }
-        RunActionButton(
+        GradientButton(
             text = stringResource(CommonR.string.Stop),
             iconRes = CommonR.drawable.ic_av_stop,
             brush = if (state.buttonsLocked) RunnerUpTheme.colors.lockedButton else RunnerUpTheme.colors.stopButton,
@@ -372,12 +370,12 @@ private fun WorkoutStepRow(row: RunWorkoutRowState) {
 }
 
 @Composable
-private fun RunActionButton(
+internal fun GradientButton(
     text: String,
-    @DrawableRes iconRes: Int,
     brush: Brush,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    @DrawableRes iconRes: Int? = null,
 ) {
     Box(
         modifier = modifier
@@ -396,16 +394,17 @@ private fun RunActionButton(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
-                .padding(end = 28.dp),
+                .padding(end = if (iconRes != null) 28.dp else 0.dp),
         )
-        Spacer(modifier = Modifier.width(4.dp))
-        Image(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .size(24.dp),
-        )
+        if (iconRes != null) {
+            Image(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(24.dp),
+            )
+        }
     }
 }
 
