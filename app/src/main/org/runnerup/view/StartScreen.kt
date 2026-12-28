@@ -17,7 +17,6 @@
 
 package org.runnerup.view
 
-import android.content.Context
 import android.widget.LinearLayout
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
@@ -606,17 +605,10 @@ private fun AdvancedTabContent(
                 items = state.advancedSteps,
                 key = { index, _ -> "${state.advancedWorkoutName}_${state.advancedStepsVersion}_$index" },
             ) { _, entry ->
-                AndroidView(
-                    modifier = Modifier.fillMaxWidth(),
-                    factory = { ctx: Context ->
-                        StepButton(ctx, null)
-                    },
-                    update = { button ->
-                        val density = button.resources.displayMetrics.density
-                        button.setStep(entry.step())
-                        button.setPadding((entry.level() * 8 * density + 0.5f).toInt(), 0, 0, 0)
-                        button.setOnChangedListener(actions.onAdvancedWorkoutChanged)
-                    },
+                StepRow(
+                    step = entry.step(),
+                    level = entry.level(),
+                    onChanged = actions.onAdvancedWorkoutChanged,
                 )
             }
         }

@@ -241,14 +241,13 @@ internal fun RunnerUpTabRow(
     }
 }
 
-/** A setting with its value, with the look of [org.runnerup.widget.TitleSpinner]. */
+/** A box that opens a dialog, with the look of a spinner. */
 @Composable
-internal fun SettingRow(
-    label: String,
-    value: String,
+internal fun SpinnerRow(
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -288,7 +287,20 @@ internal fun SettingRow(
                 end = with(density) { padding.right.toDp() },
             )
             .padding(vertical = 12.dp),
-    ) {
+        content = content,
+    )
+}
+
+/** A setting with its value. */
+@Composable
+internal fun SettingRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    SpinnerRow(onClick = onClick, modifier = modifier, enabled = enabled) {
         Text(
             text = label,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
