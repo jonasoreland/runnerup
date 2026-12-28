@@ -911,11 +911,12 @@ internal fun DistancePickerDialog(
 }
 
 @Composable
-private fun NumberPickerDialog(
+internal fun NumberPickerDialog(
     title: String,
     initialValue: Int,
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit,
+    range: IntRange? = null,
 ) {
     var pickerRef by remember { mutableStateOf<NumberPicker?>(null) }
     AlertDialog(
@@ -930,6 +931,10 @@ private fun NumberPickerDialog(
                     factory = { ctx ->
                         NumberPicker(ctx, null).apply {
                             orientation = LinearLayout.VERTICAL
+                            if (range != null) {
+                                setDigits(range.last.toString().length)
+                                setRange(range.first, range.last, true)
+                            }
                             value = initialValue
                             pickerRef = this
                         }

@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -327,7 +328,6 @@ internal fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier =
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NotesField(
     notes: String,
@@ -336,38 +336,63 @@ internal fun NotesField(
     modifier: Modifier = Modifier,
     editable: Boolean = true,
 ) {
+    UnderlinedTextField(
+        value = notes,
+        onValueChange = onNotesChanged,
+        hint = hint,
+        readOnly = !editable,
+        minLines = 4,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        modifier = modifier,
+    )
+}
+
+/** A text field with the look of an EditText. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun UnderlinedTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    hint: String = "",
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    singleLine: Boolean = false,
+    minLines: Int = 1,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+) {
     val interactionSource = remember { MutableInteractionSource() }
     val colors = TextFieldDefaults.colors(
         focusedContainerColor = Color.Transparent,
         unfocusedContainerColor = Color.Transparent,
+        disabledContainerColor = Color.Transparent,
     )
     BasicTextField(
-        value = notes,
-        onValueChange = onNotesChanged,
-        readOnly = !editable,
+        value = value,
+        onValueChange = onValueChange,
+        enabled = enabled,
+        readOnly = readOnly,
         textStyle = LocalTextStyle.current.copy(
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.3f),
             fontSize = 18.sp,
         ),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        minLines = 4,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        singleLine = singleLine,
+        minLines = minLines,
         interactionSource = interactionSource,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
         modifier = modifier,
     ) { innerTextField ->
         TextFieldDefaults.DecorationBox(
-            value = notes,
+            value = value,
             innerTextField = innerTextField,
-            enabled = true,
-            singleLine = false,
+            enabled = enabled,
+            singleLine = singleLine,
             visualTransformation = VisualTransformation.None,
             interactionSource = interactionSource,
-            placeholder = {
-                Text(
-                    text = hint,
-                    fontSize = 18.sp,
-                )
-            },
+            placeholder = { Text(text = hint, fontSize = 18.sp) },
             colors = colors,
             // The padding of an EditText
             contentPadding = PaddingValues(start = 4.dp, top = 10.dp, end = 4.dp, bottom = 11.dp),
