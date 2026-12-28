@@ -111,7 +111,8 @@ fun RunnerUpTheme(content: @Composable () -> Unit) {
         onSurface = colorResource(R.color.colorText),
         surfaceVariant = colorResource(R.color.subsectionBg),
         onSurfaceVariant = colorResource(R.color.colorTextSecondary),
-        surfaceContainer = dialog,
+        // The background of menus
+        surfaceContainer = Color(0xFF303030),
         surfaceContainerHigh = dialog,
         surfaceContainerHighest = dialog,
         outlineVariant = Color(0x33FFFFFF),

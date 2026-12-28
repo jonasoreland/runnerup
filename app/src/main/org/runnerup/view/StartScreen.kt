@@ -216,7 +216,7 @@ private fun SportToolbar(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Medium,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(16.dp))
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_drop_down_white_24dp),
                     contentDescription = null,

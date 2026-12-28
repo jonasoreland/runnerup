@@ -411,8 +411,10 @@ internal fun GradientButton(
             Image(
                 painter = painterResource(iconRes),
                 contentDescription = null,
+                // Compose does not scale the images, which are only in the mdpi folder
                 modifier = Modifier
-                    .align(Alignment.CenterEnd),
+                    .align(Alignment.CenterEnd)
+                    .size(32.dp),
             )
         }
     }
