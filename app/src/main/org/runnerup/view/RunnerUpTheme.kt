@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.runnerup.R
@@ -76,8 +77,9 @@ private val RunnerUpShapes = Shapes(
     extraLarge = RoundedCornerShape(2.dp),
 )
 
-// Text without a style looks the same as in a TextView
+// Dialog titles, and text without a style, look the same as in the Android views
 private val RunnerUpTypography = Typography(
+    headlineSmall = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Medium),
     bodyLarge = TextStyle(
         fontSize = 14.sp,
         platformStyle = PlatformTextStyle(includeFontPadding = true),

@@ -17,6 +17,7 @@
 
 package org.runnerup.view
 
+import android.graphics.Rect
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,9 +111,12 @@ internal fun SettingRow(
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val background = remember(context) {
         AppCompatResources.getDrawable(context, R.drawable.title_spinner)?.mutate()
     }
+    // The drawable has an arrow at the end, and its padding keeps the value clear of it
+    val padding = remember(background) { Rect().also { background?.getPadding(it) } }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
 
@@ -137,6 +142,10 @@ internal fun SettingRow(
                 indication = null,
                 enabled = enabled,
                 onClick = onClick,
+            )
+            .padding(
+                start = with(density) { padding.left.toDp() },
+                end = with(density) { padding.right.toDp() },
             )
             .padding(vertical = 12.dp),
     ) {

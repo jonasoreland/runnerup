@@ -35,9 +35,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -62,8 +64,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -212,20 +216,21 @@ private fun SportToolbar(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Medium,
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "▾",
-                    color = Color.White,
-                    fontSize = 14.sp,
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_drop_down_white_24dp),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
+                offset = DpOffset(0.dp, (-52).dp),
             ) {
                 sports.forEachIndexed { index, label ->
                     DropdownMenuItem(
-                        text = { Text(label) },
+                        text = { Text(text = label, fontSize = 16.sp) },
                         onClick = {
                             expanded = false
                             onSportSelected(index)
@@ -424,7 +429,7 @@ private fun IntervalTabContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp),
+                .alpha(0.5f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -501,7 +506,7 @@ private fun IntervalTabContent(
     }
     if (showIntervalTimeDialog) {
         DurationPickerDialog(
-            title = stringResource(CommonR.string.Interval_type),
+            title = null,
             initialValue = state.intervalTime,
             onDismiss = { showIntervalTimeDialog = false },
             onConfirm = { newValue ->
@@ -512,7 +517,7 @@ private fun IntervalTabContent(
     }
     if (showIntervalDistanceDialog) {
         DistancePickerDialog(
-            title = stringResource(CommonR.string.Interval_type),
+            title = null,
             initialMeters = SafeParse.parseLong(state.intervalDistance, 1000L),
             onDismiss = { showIntervalDistanceDialog = false },
             onConfirm = { meters ->
@@ -535,7 +540,7 @@ private fun IntervalTabContent(
     }
     if (showRestTimeDialog) {
         DurationPickerDialog(
-            title = stringResource(CommonR.string.Rest_type),
+            title = null,
             initialValue = state.intervalRestTime,
             onDismiss = { showRestTimeDialog = false },
             onConfirm = { newValue ->
@@ -546,7 +551,7 @@ private fun IntervalTabContent(
     }
     if (showRestDistanceDialog) {
         DistancePickerDialog(
-            title = stringResource(CommonR.string.Rest_type),
+            title = null,
             initialMeters = SafeParse.parseLong(state.intervalRestDistance, 200L),
             onDismiss = { showRestDistanceDialog = false },
             onConfirm = { meters ->
@@ -800,39 +805,32 @@ internal fun SingleChoiceDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 options.forEachIndexed { index, option ->
                     val isEnabled = index !in disabledIndices
-                    val isSelected = index == selectedIndex
-                    Row(
+                    Text(
+                        text = option,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 16.sp,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .alpha(if (isEnabled) 1f else 0.45f)
-                            .clickable(enabled = isEnabled) { onSelect(index) }
-                            .padding(horizontal = 8.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = option,
-                            color = if (isSelected) {
-                                MaterialTheme.colorScheme.secondary
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        )
-                    }
+                            .selectable(
+                                selected = index == selectedIndex,
+                                enabled = isEnabled,
+                                role = Role.RadioButton,
+                                onClick = { onSelect(index) },
+                            )
+                            .wrapContentHeight(),
+                    )
                 }
             }
         },
         confirmButton = {},
-        dismissButton = {
-            DialogButton(text = stringResource(CommonR.string.Cancel), onClick = onDismiss)
-        },
     )
 }
 
 @Composable
 private fun DurationPickerDialog(
-    title: String,
+    title: String?,
     initialValue: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
@@ -840,7 +838,7 @@ private fun DurationPickerDialog(
     var pickerRef by remember { mutableStateOf<DurationPicker?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = title?.let { { Text(it) } },
         text = {
             Box(
                 modifier = Modifier.fillMaxWidth(),
@@ -873,7 +871,7 @@ private fun DurationPickerDialog(
 
 @Composable
 internal fun DistancePickerDialog(
-    title: String,
+    title: String?,
     initialMeters: Long,
     onDismiss: () -> Unit,
     onConfirm: (Long) -> Unit,
@@ -881,7 +879,7 @@ internal fun DistancePickerDialog(
     var pickerRef by remember { mutableStateOf<DistancePicker?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = title?.let { { Text(it) } },
         text = {
             Box(
                 modifier = Modifier.fillMaxWidth(),

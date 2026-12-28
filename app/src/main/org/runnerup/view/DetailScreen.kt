@@ -23,6 +23,7 @@ import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,12 +45,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,7 +61,6 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -67,7 +70,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.dimensionResource
@@ -79,9 +84,11 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -163,12 +170,13 @@ private fun DetailAppBar(state: DetailUiState, actions: DetailScreenActions) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .padding(horizontal = 4.dp),
+                    .padding(start = 4.dp),
             ) {
                 IconButton(onClick = actions::onBack) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arrow_back_white_24dp),
                         contentDescription = stringResource(CommonR.string.Navigate_back),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(
@@ -182,15 +190,20 @@ private fun DetailAppBar(state: DetailUiState, actions: DetailScreenActions) {
                         .padding(start = 20.dp),
                 )
                 Box {
-                    IconButton(onClick = { menuExpanded = true }) {
+                    IconButton(
+                        onClick = { menuExpanded = true },
+                        modifier = Modifier.width(40.dp),
+                    ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_more_vert_white_24dp),
                             contentDescription = stringResource(CommonR.string.More_options),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     DropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
+                        offset = DpOffset(0.dp, (-48).dp),
                     ) {
                         listOf(
                             CommonR.string.Share_activity to actions::onShare,
@@ -200,7 +213,7 @@ private fun DetailAppBar(state: DetailUiState, actions: DetailScreenActions) {
                             CommonR.string.Delete_activity to actions::onDelete,
                         ).forEach { (label, onClick) ->
                             DropdownMenuItem(
-                                text = { Text(stringResource(label)) },
+                                text = { Text(text = stringResource(label), fontSize = 16.sp) },
                                 onClick = {
                                     menuExpanded = false
                                     onClick()
@@ -320,7 +333,15 @@ private fun RetainedView(view: View, visible: Boolean, modifier: Modifier = Modi
     AndroidView(
         factory = { view.detached() },
         update = { it.visibility = if (visible) View.VISIBLE else View.GONE },
-        modifier = if (visible) Modifier.fillMaxSize().then(modifier) else Modifier.size(0.dp),
+        // The map draws outside its bounds if it is not clipped
+        modifier = if (visible) {
+            Modifier
+                .fillMaxSize()
+                .then(modifier)
+                .clipToBounds()
+        } else {
+            Modifier.size(0.dp)
+        },
     )
 }
 
@@ -360,26 +381,10 @@ private fun NotesTab(
                 onClick = { showDistanceDialog = true },
             )
         }
-        TextField(
-            value = state.notes,
-            onValueChange = actions::onNotesChanged,
-            readOnly = !state.edit,
-            textStyle = LocalTextStyle.current.copy(fontSize = 18.sp),
-            placeholder = {
-                Text(
-                    text = stringResource(CommonR.string.Notes_about_your_workout),
-                    fontSize = 18.sp,
-                )
-            },
-            minLines = 4,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                focusedIndicatorColor = MaterialTheme.colorScheme.secondary,
-                cursorColor = MaterialTheme.colorScheme.secondary,
-            ),
-            modifier = Modifier.fillMaxWidth(),
+        NotesField(
+            notes = state.notes,
+            editable = state.edit,
+            onNotesChanged = actions::onNotesChanged,
         )
         if (hrZonesView != null) {
             AndroidView(
@@ -414,6 +419,48 @@ private fun NotesTab(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NotesField(notes: String, editable: Boolean, onNotesChanged: (String) -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val colors = TextFieldDefaults.colors(
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+    )
+    BasicTextField(
+        value = notes,
+        onValueChange = onNotesChanged,
+        readOnly = !editable,
+        textStyle = LocalTextStyle.current.copy(
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 18.sp,
+        ),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        minLines = 4,
+        interactionSource = interactionSource,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
+        modifier = Modifier.fillMaxWidth(),
+    ) { innerTextField ->
+        TextFieldDefaults.DecorationBox(
+            value = notes,
+            innerTextField = innerTextField,
+            enabled = true,
+            singleLine = false,
+            visualTransformation = VisualTransformation.None,
+            interactionSource = interactionSource,
+            placeholder = {
+                Text(
+                    text = stringResource(CommonR.string.Notes_about_your_workout),
+                    fontSize = 18.sp,
+                )
+            },
+            colors = colors,
+            // The padding of an EditText
+            contentPadding = PaddingValues(start = 4.dp, top = 10.dp, end = 4.dp, bottom = 11.dp),
+        )
+    }
+}
+
 @Composable
 private fun LapsTab(state: DetailUiState, bottomInset: Dp) {
     val margin = dimensionResource(R.dimen.activity_margin)
@@ -426,7 +473,7 @@ private fun LapsTab(state: DetailUiState, bottomInset: Dp) {
         ),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(state.laps) { lap ->
+        itemsIndexed(state.laps) { index, lap ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -440,7 +487,9 @@ private fun LapsTab(state: DetailUiState, bottomInset: Dp) {
                     LapValue(lap.hr, Modifier.weight(1f))
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (index < state.laps.lastIndex) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         }
     }
 }
@@ -480,6 +529,7 @@ private fun UploadTab(
                 text = stringResource(CommonR.string.Configure_accounts),
                 brush = RunnerUpTheme.colors.actionButton,
                 onClick = actions::onConfigureAccounts,
+                fontSize = 14.sp,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

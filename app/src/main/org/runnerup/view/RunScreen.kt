@@ -39,7 +39,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +53,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -65,6 +66,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.StateFlow
@@ -182,28 +185,28 @@ fun RunScreen(
             title = stringResource(CommonR.string.Current),
             rowState = state.current,
             showHr = state.showHr,
+            paceEndPadding = 3.dp,
         )
 
-        // Countdown box
-        if (state.countdownVisible) {
-            Box(
+        // Countdown box. It always takes its space, so that the list below does not move
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+                .alpha(if (state.countdownVisible) 1f else 0f),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = state.countdownText,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.Bold,
+                color = RunnerUpTheme.colors.onRunBackground,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .clip(CardShape)
+                    .background(RunnerUpTheme.colors.metricCard)
+                    .border(2.dp, RunnerUpTheme.colors.onRunBackground, CardShape)
                     .padding(20.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = state.countdownText,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = RunnerUpTheme.colors.onRunBackground,
-                    modifier = Modifier
-                        .clip(CardShape)
-                        .background(RunnerUpTheme.colors.metricCard)
-                        .border(2.dp, RunnerUpTheme.colors.onRunBackground, CardShape)
-                        .padding(20.dp),
-                )
-            }
+            )
         }
 
         // Workout steps list
@@ -213,9 +216,11 @@ fun RunScreen(
                 .fillMaxWidth()
                 .weight(1f),
         ) {
-            items(state.workoutRows) { row ->
+            itemsIndexed(state.workoutRows) { index, row ->
                 WorkoutStepRow(row = row)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (index < state.workoutRows.lastIndex) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
             }
         }
 
@@ -288,6 +293,7 @@ private fun MetricRowCard(
     title: String,
     rowState: MetricRowState,
     showHr: Boolean,
+    paceEndPadding: Dp = 0.dp,
 ) {
     Column(
         modifier = Modifier
@@ -309,7 +315,12 @@ private fun MetricRowCard(
         ) {
             MetricValueText(rowState.time, Modifier.weight(1f))
             MetricValueText(rowState.distance, Modifier.weight(1f))
-            MetricValueText(rowState.pace, Modifier.weight(1f))
+            MetricValueText(
+                rowState.pace,
+                Modifier
+                    .weight(1f)
+                    .padding(end = paceEndPadding),
+            )
             if (showHr) {
                 MetricValueText(
                     rowState.hr,
@@ -376,6 +387,7 @@ internal fun GradientButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
+    fontSize: TextUnit = 20.sp,
 ) {
     Box(
         modifier = modifier
@@ -383,27 +395,24 @@ internal fun GradientButton(
             .heightIn(min = 48.dp)
             .clip(ButtonShape)
             .background(brush)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .clickable(onClick = onClick),
     ) {
         Text(
             text = text.allCaps(),
             color = RunnerUpTheme.colors.onRunBackground,
-            fontSize = 20.sp,
+            fontSize = fontSize,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.Center)
-                .fillMaxWidth()
-                .padding(end = if (iconRes != null) 28.dp else 0.dp),
+                .fillMaxWidth(),
         )
         if (iconRes != null) {
             Image(
                 painter = painterResource(iconRes),
                 contentDescription = null,
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .size(24.dp),
+                    .align(Alignment.CenterEnd),
             )
         }
     }
