@@ -18,38 +18,22 @@
 package org.runnerup.view;
 
 import android.content.ContentResolver;
-import android.content.ContentValues;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.Log;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.View.OnClickListener;
-import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.BaseExpandableListAdapter;
-import android.widget.Button;
-import android.widget.CompoundButton;
-import android.widget.CompoundButton.OnCheckedChangeListener;
 import android.widget.EditText;
-import android.widget.ExpandableListView;
-import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -60,53 +44,57 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import org.runnerup.R;
-import org.runnerup.common.util.Constants;
 import org.runnerup.content.WorkoutFileProvider;
-import org.runnerup.db.DBHelper;
-import org.runnerup.export.SyncManager;
-import org.runnerup.export.SyncManager.Callback;
-import org.runnerup.export.SyncManager.WorkoutRef;
-import org.runnerup.export.Synchronizer.Status;
-import org.runnerup.util.ViewUtil;
 import org.runnerup.workout.Workout;
 import org.runnerup.workout.WorkoutSerializer;
 
-public class ManageWorkoutsActivity extends AppCompatActivity implements Constants {
+public class ManageWorkoutsActivity extends AppCompatActivity {
 
-  private SQLiteDatabase mDB = null;
-
-  private String PHONE_STRING = "My phone";
   public static final String WORKOUT_NAME = "";
   public static final String WORKOUT_EDIT_MODE = "workout_edit_mode";
 
-  private final HashSet<WorkoutRef> pendingWorkouts = new HashSet<>();
-  private final ArrayList<ContentValues> providers = new ArrayList<>();
-  private final HashMap<String, ArrayList<WorkoutRef>> workouts = new HashMap<>();
-  private WorkoutAccountListAdapter adapter = null;
+  private ManageWorkoutsViewModel viewModel = null;
 
-  private final HashSet<String> loadedProviders = new HashSet<>();
+  private final ManageWorkoutsScreenActions screenActions =
+      new ManageWorkoutsScreenActions() {
+        @Override
+        public void onNavigateUp() {
+          // Same as the up button of an action bar
+          onSupportNavigateUp();
+        }
 
-  private boolean uploading = false;
-  private CompoundButton currentlySelectedWorkout = null;
-  private Button deleteButton = null;
-  private Button shareButton = null;
-  private Button editButton = null;
-  private Button createButton = null;
+        @Override
+        public void onToggleExpanded() {
+          viewModel.toggleExpanded();
+        }
 
-  private SyncManager syncManager = null;
+        @Override
+        public void onSelect(@NonNull String workout) {
+          viewModel.select(workout);
+        }
 
-  private final ActivityResultLauncher<Intent> configureLauncher =
-      registerForActivityResult(
-          new ActivityResultContracts.StartActivityForResult(),
-          result -> {
-            syncManager.onActivityResult(
-                SyncManager.CONFIGURE_REQUEST, result.getResultCode(), result.getData());
-            requery();
-          });
+        @Override
+        public void onCreateWorkout() {
+          createWorkout();
+        }
+
+        @Override
+        public void onShare(@NonNull String workout) {
+          shareWorkout(workout);
+        }
+
+        @Override
+        public void onEdit(@NonNull String workout) {
+          editWorkout(workout);
+        }
+
+        @Override
+        public void onDelete(@NonNull String workout) {
+          confirmDeleteWorkout(workout);
+        }
+      };
 
   /** Called when the activity is first created. */
   @Override
@@ -116,35 +104,12 @@ public class ManageWorkoutsActivity extends AppCompatActivity implements Constan
     WindowCompat.getInsetsController(window, window.getDecorView())
         .setAppearanceLightStatusBars(false);
     super.onCreate(savedInstanceState);
-    setContentView(R.layout.manage_workouts);
 
-    PHONE_STRING = getResources().getString(org.runnerup.common.R.string.my_phone);
-
-    mDB = DBHelper.getReadableDatabase(this);
-    syncManager = new SyncManager(this);
-    syncManager.setAuthLauncher(configureLauncher);
-    adapter = new WorkoutAccountListAdapter(this);
-    ExpandableListView list = findViewById(R.id.expandable_list_view);
-    list.setAdapter(adapter);
-
-    deleteButton = findViewById(R.id.delete_workout_button);
-    deleteButton.setOnClickListener(deleteButtonClick);
-    createButton = findViewById(R.id.create_workout_button);
-    createButton.setOnClickListener(createButtonClick);
-
-    shareButton = findViewById(R.id.share_workout_button);
-    shareButton.setOnClickListener(shareButtonClick);
-
-    editButton = findViewById(R.id.edit_workout_button);
-    editButton.setOnClickListener(editButtonClick);
-
-    handleButtons();
-
-    requery();
+    viewModel = new ViewModelProvider(this).get(ManageWorkoutsViewModel.class);
+    setContentView(
+        new ManageWorkoutsComposeHost(this, viewModel.getUiState(), screenActions)
+            .getComposeView());
     listLocal();
-    if (!list.getAdapter().isEmpty()) {
-      list.expandGroup(0);
-    }
 
     Uri data = getIntent().getData();
     if (data != null) {
@@ -167,8 +132,6 @@ public class ManageWorkoutsActivity extends AppCompatActivity implements Constan
             .show();
       }
     }
-
-    ViewUtil.Insets(findViewById(R.id.manage_workouts_view), true);
 
     // launch home Activity (with FLAG_ACTIVITY_CLEAR_TOP)
   }
@@ -290,424 +253,111 @@ public class ManageWorkoutsActivity extends AppCompatActivity implements Constan
     listLocal();
   }
 
-  private void handleButtons() {
-    if (currentlySelectedWorkout == null) {
-      deleteButton.setEnabled(false);
-      shareButton.setEnabled(false);
-      editButton.setEnabled(false);
-      createButton.setEnabled(true);
-      return;
-    }
-
-    WorkoutRef selected = (WorkoutRef) currentlySelectedWorkout.getTag();
-    if (PHONE_STRING.contentEquals(selected.synchronizer())) {
-      deleteButton.setEnabled(true);
-      shareButton.setEnabled(true);
-      editButton.setEnabled(true);
-    } else {
-      deleteButton.setEnabled(false);
-      shareButton.setEnabled(false);
-      editButton.setEnabled(false);
-    }
-  }
-
   private void listLocal() {
-    ArrayList<WorkoutRef> newlist = new ArrayList<>();
+    List<String> names = new ArrayList<>();
     String[] list = WorkoutListAdapter.load(this);
     if (list != null) {
       for (String s : list) {
-        newlist.add(new WorkoutRef(PHONE_STRING, null, s.substring(0, s.lastIndexOf('.'))));
+        names.add(s.substring(0, s.lastIndexOf('.')));
       }
     }
-
-    workouts.remove(PHONE_STRING);
-    workouts.put(PHONE_STRING, newlist);
-    adapter.notifyDataSetChanged();
+    viewModel.setWorkouts(names);
   }
 
-  @Override
-  public void onDestroy() {
-    super.onDestroy();
-    DBHelper.closeDB(mDB);
-    syncManager.close();
+  private void createWorkout() {
+    final Intent intent = new Intent(ManageWorkoutsActivity.this, CreateAdvancedWorkout.class);
+    // Set an EditText view to get user input
+    final EditText input = new EditText(ManageWorkoutsActivity.this);
+
+    new AlertDialog.Builder(ManageWorkoutsActivity.this)
+        .setTitle(org.runnerup.common.R.string.Create_new_workout)
+        .setMessage(org.runnerup.common.R.string.Set_workout_name)
+        .setView(input)
+        .setPositiveButton(
+            org.runnerup.common.R.string.OK,
+            (dialog, whichButton) -> {
+              String value = input.getText().toString().trim();
+              if (value.isEmpty()
+                  || value.contains("/")
+                  || value.contains("\\")
+                  || value.contains("..")) {
+                Toast.makeText(
+                        ManageWorkoutsActivity.this,
+                        org.runnerup.common.R.string.Invalid_workout_name,
+                        Toast.LENGTH_SHORT)
+                    .show();
+                return;
+              }
+              File f = WorkoutSerializer.getFile(getApplicationContext(), value);
+              if (f.exists()) {
+                Toast.makeText(
+                        ManageWorkoutsActivity.this,
+                        org.runnerup.common.R.string.Workout_name_already_in_use,
+                        Toast.LENGTH_SHORT)
+                    .show();
+                return;
+              }
+              intent.putExtra(WORKOUT_NAME, value);
+              intent.putExtra(WORKOUT_EDIT_MODE, false);
+              startActivity(intent);
+            })
+        .setNegativeButton(
+            org.runnerup.common.R.string.Cancel, (dialog, whichButton) -> dialog.dismiss())
+        .show();
   }
 
-  private void requery() {
-    // ContentValues[] allSynchronizers;
-    try {
-      /*
-       * Accounts/reports
-       */
-      String sql =
-          "SELECT DISTINCT "
-              + "  acc._id, " // 0
-              + ("  acc." + DB.ACCOUNT.NAME + ", ")
-              + ("  acc." + DB.ACCOUNT.AUTH_CONFIG + ", ")
-              + ("  acc." + DB.ACCOUNT.FLAGS + ", ")
-              + ("  acc." + DB.ACCOUNT.ENABLED + " ")
-              + (" FROM " + DB.ACCOUNT.TABLE + " acc ");
-
-      Cursor c = mDB.rawQuery(sql, null);
-      // allSynchronizers = DBHelper.toArray(c);
-      c.close();
-    } catch (IllegalStateException e) {
-      Log.e(getClass().getName(), "requery: " + e.getMessage());
-      return;
-    }
-
-    providers.clear();
-
-    ContentValues phone = new ContentValues();
-    phone.put(DB.ACCOUNT.NAME, PHONE_STRING);
-    providers.add(phone);
-
-    // Only local phone provider is currently supported (Garmin was a remote provider a long time
-    // ago)
-    // Comment out the handling to avoid accidental activations
-    //        for (ContentValues tmp : allSynchronizers) {
-    //            Synchronizer synchronizer = syncManager.add(tmp);
-    //            //There is no option to show disabled providers, so check for enable or configured
-    //            if (synchronizer != null &&
-    // synchronizer.checkSupport(Synchronizer.Feature.WORKOUT_LIST) &&
-    //                    (synchronizer.isConfigured() || tmp.getAsInteger(DB.ACCOUNT.ENABLED) ==
-    // 1)) {
-    //                providers.add(tmp);
-    //
-    //                workouts.remove(synchronizer.getName());
-    //                workouts.put(synchronizer.getName(), new ArrayList<>());
-    //            }
-    //        }
-
-    adapter.notifyDataSetChanged();
+  private void confirmDeleteWorkout(String workoutName) {
+    new AlertDialog.Builder(ManageWorkoutsActivity.this)
+        .setTitle(getString(org.runnerup.common.R.string.Delete_workout) + " " + workoutName)
+        .setMessage(org.runnerup.common.R.string.Are_you_sure)
+        .setPositiveButton(
+            org.runnerup.common.R.string.Yes,
+            (dialog, which) -> {
+              dialog.dismiss();
+              deleteWorkout(workoutName);
+            })
+        .setNegativeButton(
+            org.runnerup.common.R.string.No,
+            // Do nothing but close the dialog
+            (dialog, which) -> dialog.dismiss())
+        .show();
   }
 
-  interface Filter<T> {
-    boolean match(T t);
-  }
-
-  ArrayList<WorkoutRef> filter(List<WorkoutRef> list, Filter<WorkoutRef> f) {
-    ArrayList<WorkoutRef> newlist = new ArrayList<>();
-    return filter(list, newlist, f);
-  }
-
-  private ArrayList<WorkoutRef> filter(
-      List<WorkoutRef> list, ArrayList<WorkoutRef> newlist, Filter<WorkoutRef> f) {
-    for (WorkoutRef w : list) {
-      if (f.match(w)) newlist.add(w);
-    }
-    return newlist;
-  }
-
-  private final OnClickListener createButtonClick =
-      view -> {
-        final Intent intent = new Intent(ManageWorkoutsActivity.this, CreateAdvancedWorkout.class);
-        // Set an EditText view to get user input
-        final EditText input = new EditText(ManageWorkoutsActivity.this);
-
-        new AlertDialog.Builder(ManageWorkoutsActivity.this)
-            .setTitle(org.runnerup.common.R.string.Create_new_workout)
-            .setMessage(org.runnerup.common.R.string.Set_workout_name)
-            .setView(input)
-            .setPositiveButton(
-                org.runnerup.common.R.string.OK,
-                (dialog, whichButton) -> {
-                  String value = input.getText().toString().trim();
-                  if (value.isEmpty()
-                      || value.contains("/")
-                      || value.contains("\\")
-                      || value.contains("..")) {
-                    Toast.makeText(
-                            ManageWorkoutsActivity.this,
-                            org.runnerup.common.R.string.Invalid_workout_name,
-                            Toast.LENGTH_SHORT)
-                        .show();
-                    return;
-                  }
-                  File f = WorkoutSerializer.getFile(getApplicationContext(), value);
-                  if (f.exists()) {
-                    Toast.makeText(
-                            ManageWorkoutsActivity.this,
-                            org.runnerup.common.R.string.Workout_name_already_in_use,
-                            Toast.LENGTH_SHORT)
-                        .show();
-                    return;
-                  }
-                  intent.putExtra(WORKOUT_NAME, value);
-                  intent.putExtra(WORKOUT_EDIT_MODE, false);
-                  startActivity(intent);
-                })
-            .setNegativeButton(
-                org.runnerup.common.R.string.Cancel, (dialog, whichButton) -> dialog.dismiss())
-            .show();
-      };
-
-  private final OnClickListener deleteButtonClick =
-      v -> {
-        if (currentlySelectedWorkout == null) return;
-
-        final WorkoutRef selected = (WorkoutRef) currentlySelectedWorkout.getTag();
-        new AlertDialog.Builder(ManageWorkoutsActivity.this)
-            .setTitle(
-                getString(org.runnerup.common.R.string.Delete_workout)
-                    + " "
-                    + selected.workoutName())
-            .setMessage(org.runnerup.common.R.string.Are_you_sure)
-            .setPositiveButton(
-                org.runnerup.common.R.string.Yes,
-                (dialog, which) -> {
-                  dialog.dismiss();
-                  deleteWorkout(selected);
-                })
-            .setNegativeButton(
-                org.runnerup.common.R.string.No,
-                // Do nothing but close the dialog
-                (dialog, which) -> dialog.dismiss())
-            .show();
-      };
-
-  private void deleteWorkout(WorkoutRef selected) {
-    File f = WorkoutSerializer.getFile(this, selected.workoutName());
+  private void deleteWorkout(String workoutName) {
+    File f = WorkoutSerializer.getFile(this, workoutName);
     //noinspection ResultOfMethodCallIgnored
     f.delete();
     SharedPreferences pref = PreferenceManager.getDefaultSharedPreferences(this);
-    if (selected
-        .workoutName()
-        .contentEquals(
-            pref.getString(getResources().getString(R.string.pref_advanced_workout), ""))) {
+    if (workoutName.contentEquals(
+        pref.getString(getResources().getString(R.string.pref_advanced_workout), ""))) {
       pref.edit().putString(getResources().getString(R.string.pref_advanced_workout), "").apply();
     }
-    currentlySelectedWorkout = null;
     listLocal();
   }
 
-  private final OnCheckedChangeListener onWorkoutChecked =
-      (arg0, isChecked) -> {
-        if (currentlySelectedWorkout != null) {
-          currentlySelectedWorkout.setChecked(false);
-        }
-        if (isChecked) {
-          currentlySelectedWorkout = arg0;
-        } else {
-          currentlySelectedWorkout = null;
-        }
-        handleButtons();
-      };
+  private void shareWorkout(String name) {
+    final Intent intent = new Intent(Intent.ACTION_SEND);
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-  private final OnClickListener shareButtonClick =
-      v -> {
-        if (currentlySelectedWorkout == null) return;
+    intent.putExtra(
+        Intent.EXTRA_SUBJECT,
+        getString(org.runnerup.common.R.string.RunnerUp_workout) + ": " + name);
+    intent.putExtra(
+        Intent.EXTRA_TEXT,
+        getString(org.runnerup.common.R.string.HinHere_is_a_workout_I_think_you_might_like));
 
-        final AppCompatActivity context = ManageWorkoutsActivity.this;
-        final WorkoutRef selected = (WorkoutRef) currentlySelectedWorkout.getTag();
-        final String name = selected.workoutName();
-        final Intent intent = new Intent(Intent.ACTION_SEND);
-
-        intent.putExtra(
-            Intent.EXTRA_SUBJECT,
-            getString(org.runnerup.common.R.string.RunnerUp_workout) + ": " + name);
-        intent.putExtra(
-            Intent.EXTRA_TEXT,
-            getString(org.runnerup.common.R.string.HinHere_is_a_workout_I_think_you_might_like));
-
-        intent.setType(WorkoutFileProvider.MIME);
-        Uri uri = Uri.parse("content://" + WorkoutFileProvider.AUTHORITY + "/" + name + ".json");
-        intent.putExtra(Intent.EXTRA_STREAM, uri);
-        context.startActivity(
-            Intent.createChooser(intent, getString(org.runnerup.common.R.string.Share_workout)));
-      };
-
-  private final OnClickListener editButtonClick =
-      v -> {
-        if (currentlySelectedWorkout == null) return;
-
-        final WorkoutRef selected = (WorkoutRef) currentlySelectedWorkout.getTag();
-        final Intent intent = new Intent(ManageWorkoutsActivity.this, CreateAdvancedWorkout.class);
-
-        intent.putExtra(WORKOUT_NAME, selected.workoutName());
-        intent.putExtra(WORKOUT_EDIT_MODE, true);
-        startActivity(intent);
-      };
-
-  @Override
-  public void onActivityResult(int requestCode, int resultCode, Intent data) {
-    super.onActivityResult(requestCode, resultCode, data);
-    if (requestCode == SyncManager.CONFIGURE_REQUEST) {
-      syncManager.onActivityResult(requestCode, resultCode, data);
-    }
-    requery();
+    intent.setType(WorkoutFileProvider.MIME);
+    Uri uri = Uri.parse("content://" + WorkoutFileProvider.AUTHORITY + "/" + name + ".json");
+    intent.putExtra(Intent.EXTRA_STREAM, uri);
+    startActivity(
+        Intent.createChooser(intent, getString(org.runnerup.common.R.string.Share_workout)));
   }
 
-  class WorkoutAccountListAdapter extends BaseExpandableListAdapter {
+  private void editWorkout(String workoutName) {
+    final Intent intent = new Intent(ManageWorkoutsActivity.this, CreateAdvancedWorkout.class);
 
-    final Context context;
-
-    WorkoutAccountListAdapter(Context ctx) {
-      context = ctx;
-    }
-
-    String getProvider(int index) {
-      return providers.get(index).getAsString(DB.ACCOUNT.NAME);
-    }
-
-    @Override
-    public Object getChild(int groupPosition, int childPosition) {
-      return workouts.get(getProvider(groupPosition)).get(childPosition);
-    }
-
-    @Override
-    public long getChildId(int groupPosition, int childPosition) {
-      return 0;
-    }
-
-    @Override
-    public View getChildView(
-        int groupPosition, int childPosition, boolean isLastChild, View view, ViewGroup parent) {
-
-      if (!(view instanceof LinearLayout)) {
-        LayoutInflater infalInflater =
-            ContextCompat.getSystemService(context, LayoutInflater.class);
-        view = infalInflater.inflate(R.layout.manage_workouts_list_row, parent, false);
-      }
-
-      WorkoutRef workout = workouts.get(getProvider(groupPosition)).get(childPosition);
-      RadioButton cb = view.findViewById(R.id.download_workout_checkbox);
-
-      cb.setTag(workout);
-      cb.setChecked(
-          currentlySelectedWorkout != null && currentlySelectedWorkout.getTag() == workout);
-      cb.setOnCheckedChangeListener(onWorkoutChecked);
-      cb.setText(workout.workoutName());
-      return view;
-    }
-
-    @Override
-    public int getChildrenCount(int groupPosition) {
-      return workouts.get(getProvider(groupPosition)).size();
-    }
-
-    @Override
-    public Object getGroup(int groupPosition) {
-      return providers.get(groupPosition);
-    }
-
-    @Override
-    public int getGroupCount() {
-      return providers.size();
-    }
-
-    @Override
-    public long getGroupId(int groupPosition) {
-      return 0;
-    }
-
-    @Override
-    public View getGroupView(
-        int groupPosition, boolean isExpanded, View convertView, ViewGroup parent) {
-      if (convertView == null) {
-        LayoutInflater inflater =
-            (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        convertView = inflater.inflate(R.layout.manage_workouts_list_category, parent, false);
-      }
-
-      TextView categoryText = convertView.findViewById(R.id.category_text);
-      categoryText.setText(getProvider(groupPosition));
-
-      if (isExpanded)
-        categoryText.setCompoundDrawablesWithIntrinsicBounds(
-            0, 0, R.drawable.ic_expand_up_white_24dp, 0);
-      else
-        categoryText.setCompoundDrawablesWithIntrinsicBounds(
-            0, 0, R.drawable.ic_expand_down_white_24dp, 0);
-
-      return convertView;
-    }
-
-    @Override
-    public boolean hasStableIds() {
-      return false;
-    }
-
-    @Override
-    public boolean isChildSelectable(int groupPosition, int childPosition) {
-      return false;
-    }
-
-    int saveGroupPosition;
-
-    @Override
-    public void onGroupExpanded(int groupPosition) {
-      String provider = getProvider(groupPosition);
-      if (PHONE_STRING.contentEquals(provider)) {
-        super.onGroupExpanded(groupPosition);
-        return;
-      }
-
-      // below is not supported by any current provider, so 'uploading'
-      // is not set (back while uploading would abort)
-      if (loadedProviders.contains(provider)) {
-        super.onGroupExpanded(groupPosition);
-        return;
-      }
-
-      uploading = true;
-      saveGroupPosition = groupPosition;
-
-      if (!syncManager.isConfigured(provider)) {
-        syncManager.connect(onSynchronizerConfiguredCallback, provider);
-      } else {
-        onSynchronizerConfiguredCallback.run(provider, Status.OK);
-      }
-    }
-
-    final Callback onSynchronizerConfiguredCallback =
-        new Callback() {
-          @Override
-          public void run(String synchronizerName, Status status) {
-            Log.i(getClass().getName(), "status: " + status);
-            if (status != Status.OK) {
-              uploading = false;
-              return;
-            }
-
-            ArrayList<WorkoutRef> list = workouts.get(synchronizerName);
-            list.clear();
-
-            HashSet<String> tmp = new HashSet<>();
-            tmp.add(synchronizerName);
-
-            syncManager.loadWorkoutList(list, onLoadWorkoutListCallback, tmp);
-          }
-        };
-
-    private void onGroupExpandedImpl() {
-      super.onGroupExpanded(saveGroupPosition);
-    }
-
-    private final Callback onLoadWorkoutListCallback =
-        new Callback() {
-
-          @Override
-          public void run(String synchronizerName, Status status) {
-            uploading = false;
-            if (status == Status.OK) {
-              loadedProviders.add(getProvider(saveGroupPosition));
-              adapter.notifyDataSetChanged();
-              onGroupExpandedImpl();
-            }
-          }
-        };
-
-    @Override
-    public void onGroupCollapsed(int groupPosition) {
-      super.onGroupCollapsed(groupPosition);
-      String provider = getProvider(groupPosition);
-      if (currentlySelectedWorkout != null) {
-        WorkoutRef ref = (WorkoutRef) currentlySelectedWorkout.getTag();
-        if (ref.synchronizer().contentEquals(provider)) {
-          currentlySelectedWorkout.setChecked(false);
-          currentlySelectedWorkout = null;
-        }
-      }
-    }
+    intent.putExtra(WORKOUT_NAME, workoutName);
+    intent.putExtra(WORKOUT_EDIT_MODE, true);
+    startActivity(intent);
   }
 }
