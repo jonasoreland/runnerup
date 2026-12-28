@@ -44,6 +44,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -134,8 +136,7 @@ fun RunScreen(
         // Metric header row
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 2.dp),
+                .fillMaxWidth(),
         ) {
             RunHeaderText(
                 text = stringResource(CommonR.string.time),
@@ -214,6 +215,7 @@ fun RunScreen(
         ) {
             items(state.workoutRows) { row ->
                 WorkoutStepRow(row = row)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
 
@@ -292,8 +294,7 @@ private fun MetricRowCard(
             .fillMaxWidth()
             .clip(CardShape)
             .background(RunnerUpTheme.colors.metricCard)
-            .border(2.dp, RunnerUpTheme.colors.onRunBackground, CardShape)
-            .padding(horizontal = 4.dp, vertical = 2.dp),
+            .border(2.dp, RunnerUpTheme.colors.onRunBackground, CardShape),
     ) {
         Text(
             text = title,
@@ -340,30 +341,29 @@ private fun WorkoutStepRow(row: RunWorkoutRowState) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (row.isCurrent) RunnerUpTheme.colors.currentStepBackground else RunnerUpTheme.colors.runBackground)
-            .padding(vertical = 4.dp, horizontal = 4.dp),
+            .background(if (row.isCurrent) RunnerUpTheme.colors.runBackground else RunnerUpTheme.colors.stepBackground),
         horizontalArrangement = Arrangement.Start,
     ) {
         Text(
             text = row.intensity,
-            color = RunnerUpTheme.colors.onRunBackground,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .weight(1f)
                 .padding(start = (row.level * 10).dp),
         )
         Text(
             text = row.durationType,
-            color = RunnerUpTheme.colors.onRunBackground,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = row.durationValue,
-            color = RunnerUpTheme.colors.onRunBackground,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = row.targetPace,
-            color = RunnerUpTheme.colors.onRunBackground,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
     }
@@ -387,9 +387,10 @@ internal fun GradientButton(
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Text(
-            text = text,
+            text = text.allCaps(),
             color = RunnerUpTheme.colors.onRunBackground,
             fontSize = 20.sp,
+            fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .align(Alignment.Center)

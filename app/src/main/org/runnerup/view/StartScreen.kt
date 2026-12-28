@@ -23,7 +23,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,19 +38,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -135,30 +131,15 @@ fun StartScreen(
                 .fillMaxWidth(),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                PrimaryTabRow(
-                    selectedTabIndex = state.selectedTab,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ) {
-                    Tab(
-                        selected = state.selectedTab == 0,
-                        onClick = { actions.onTabSelected(0) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        text = { Text(stringResource(CommonR.string.Basic)) },
-                    )
-                    Tab(
-                        selected = state.selectedTab == 1,
-                        onClick = { actions.onTabSelected(1) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        text = { Text(stringResource(CommonR.string.Interval)) },
-                    )
-                    Tab(
-                        selected = state.selectedTab == 2,
-                        onClick = { actions.onTabSelected(2) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        text = { Text(stringResource(CommonR.string.Advanced)) },
-                    )
-                }
+                RunnerUpTabRow(
+                    titles = listOf(
+                        stringResource(CommonR.string.Basic),
+                        stringResource(CommonR.string.Interval),
+                        stringResource(CommonR.string.Advanced),
+                    ),
+                    selectedIndex = state.selectedTab,
+                    onSelect = actions.onTabSelected,
+                )
 
                 Box(
                     modifier = Modifier
@@ -184,6 +165,7 @@ fun StartScreen(
                     onClick = actions.onStartWorkout,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = Color.White,
+                    shape = CircleShape,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(start = activityMargin, end = 16.dp, bottom = fabBottomMargin),
@@ -208,7 +190,7 @@ private fun SportToolbar(
     val selectedLabel = sports.getOrElse(selectedIndex) { "" }
 
     Surface(
-        color = MaterialTheme.colorScheme.primary,
+        color = RunnerUpTheme.colors.appBar,
         shadowElevation = 4.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -803,38 +785,6 @@ private fun StartStatusBar(
 }
 
 @Composable
-internal fun SettingRow(
-    label: String,
-    value: String,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.45f)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 10.dp),
-    ) {
-        if (label.isNotEmpty()) {
-            Text(
-                text = label,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 16.sp,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-        }
-        Text(
-            text = value,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 14.sp,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
-
-@Composable
 internal fun SingleChoiceDialog(
     title: String,
     options: List<String>,
@@ -875,9 +825,7 @@ internal fun SingleChoiceDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(CommonR.string.Cancel))
-            }
+            DialogButton(text = stringResource(CommonR.string.Cancel), onClick = onDismiss)
         },
     )
 }
@@ -909,19 +857,16 @@ private fun DurationPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogButton(
+                text = stringResource(CommonR.string.OK),
                 onClick = {
                     val secs = pickerRef?.epochTime ?: 0L
                     onConfirm(formatDurationHms(secs))
                 },
-            ) {
-                Text(stringResource(CommonR.string.OK))
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(CommonR.string.Cancel))
-            }
+            DialogButton(text = stringResource(CommonR.string.Cancel), onClick = onDismiss)
         },
     )
 }
@@ -953,19 +898,16 @@ internal fun DistancePickerDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogButton(
+                text = stringResource(CommonR.string.OK),
                 onClick = {
                     val meters = pickerRef?.distance ?: initialMeters
                     onConfirm(meters)
                 },
-            ) {
-                Text(stringResource(CommonR.string.OK))
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(CommonR.string.Cancel))
-            }
+            DialogButton(text = stringResource(CommonR.string.Cancel), onClick = onDismiss)
         },
     )
 }
@@ -990,8 +932,6 @@ private fun NumberPickerDialog(
                     factory = { ctx ->
                         NumberPicker(ctx, null).apply {
                             orientation = LinearLayout.VERTICAL
-                            setDigits(4)
-                            setRange(0, 9999, true)
                             value = initialValue
                             pickerRef = this
                         }
@@ -1000,19 +940,16 @@ private fun NumberPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            DialogButton(
+                text = stringResource(CommonR.string.OK),
                 onClick = {
                     val v = pickerRef?.value ?: initialValue
                     onConfirm(v)
                 },
-            ) {
-                Text(stringResource(CommonR.string.OK))
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(CommonR.string.Cancel))
-            }
+            DialogButton(text = stringResource(CommonR.string.Cancel), onClick = onDismiss)
         },
     )
 }

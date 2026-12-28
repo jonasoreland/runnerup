@@ -17,24 +17,34 @@
 
 package org.runnerup.view
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.runnerup.R
 
 /** Colours that have no role in the Material colour scheme. */
 @Immutable
 data class RunnerUpColors(
+    val appBar: Color,
+    val onAppBar: Color,
     val statusBar: Color,
     val runBackground: Color,
     val onRunBackground: Color,
-    val currentStepBackground: Color,
+    val stepBackground: Color,
     val metricCard: Brush,
     val actionButton: Brush,
     val resumeButton: Brush,
@@ -43,15 +53,35 @@ data class RunnerUpColors(
 )
 
 private val DarkRunnerUpColors = RunnerUpColors(
+    appBar = Color(0xFF004282),
+    onAppBar = Color.White,
     statusBar = Color(0xFF424242),
-    runBackground = Color.Black,
+    runBackground = Color(0xFF303030),
     onRunBackground = Color.White,
-    currentStepBackground = Color(0xFF333333),
-    metricCard = Brush.linearGradient(listOf(Color(0xDD000000), Color(0xDD2ECCFA))),
+    stepBackground = Color.Black,
+    metricCard = Brush.linearGradient(
+        colors = listOf(Color(0xDD000000), Color(0xDD2ECCFA)),
+        start = Offset(Float.POSITIVE_INFINITY, 0f),
+        end = Offset(0f, Float.POSITIVE_INFINITY),
+    ),
     actionButton = Brush.verticalGradient(listOf(Color(0xFF113366), Color(0xFF001122))),
     resumeButton = Brush.verticalGradient(listOf(Color(0xFF7FB883), Color(0xFF1B5934))),
     stopButton = Brush.verticalGradient(listOf(Color(0xFFAB5671), Color(0xFFAB373A))),
     lockedButton = Brush.verticalGradient(listOf(Color(0xFF555555), Color(0xFF222222))),
+)
+
+// The sizes of menus and dialogs, in that order
+private val RunnerUpShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    extraLarge = RoundedCornerShape(2.dp),
+)
+
+// Text without a style looks the same as in a TextView
+private val RunnerUpTypography = Typography(
+    bodyLarge = TextStyle(
+        fontSize = 14.sp,
+        platformStyle = PlatformTextStyle(includeFontPadding = true),
+    ),
 )
 
 private val LocalRunnerUpColors = staticCompositionLocalOf { DarkRunnerUpColors }
@@ -63,19 +93,25 @@ object RunnerUpTheme {
 
 @Composable
 fun RunnerUpTheme(content: @Composable () -> Unit) {
+    // Same as the AppCompat theme of the screens that are not in Compose
+    val accent = colorResource(R.color.colorAccent)
+    val dialog = Color(0xFF424242)
     val colorScheme = darkColorScheme(
-        primary = colorResource(R.color.colorPrimary),
-        onPrimary = Color.White,
+        primary = accent,
+        onPrimary = Color.Black,
         primaryContainer = colorResource(R.color.colorPrimaryFab),
         onPrimaryContainer = Color.White,
-        secondary = colorResource(R.color.colorAccent),
+        secondary = accent,
         onSecondary = Color.Black,
-        background = Color(0xFF121212),
+        background = Color(0xFF303030),
         onBackground = colorResource(R.color.colorText),
         surface = colorResource(R.color.subsectionBg),
         onSurface = colorResource(R.color.colorText),
         surfaceVariant = colorResource(R.color.subsectionBg),
         onSurfaceVariant = colorResource(R.color.colorTextSecondary),
+        surfaceContainer = dialog,
+        surfaceContainerHigh = dialog,
+        surfaceContainerHighest = dialog,
         outlineVariant = Color(0x33FFFFFF),
         error = Color(0xFFAB373A),
         onError = Color.White,
@@ -84,6 +120,8 @@ fun RunnerUpTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalRunnerUpColors provides DarkRunnerUpColors) {
         MaterialTheme(
             colorScheme = colorScheme,
+            shapes = RunnerUpShapes,
+            typography = RunnerUpTypography,
             content = content,
         )
     }

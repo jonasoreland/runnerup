@@ -53,10 +53,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -153,8 +152,8 @@ private fun DetailAppBar(state: DetailUiState, actions: DetailScreenActions) {
     var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        color = RunnerUpTheme.colors.appBar,
+        contentColor = RunnerUpTheme.colors.onAppBar,
         shadowElevation = 4.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -248,44 +247,28 @@ private fun AppBarSeparator() {
         modifier = Modifier
             .width(1.dp)
             .height(16.dp)
-            .background(MaterialTheme.colorScheme.onPrimary),
+            .background(RunnerUpTheme.colors.onAppBar),
     )
 }
 
 @Composable
 private fun DetailTabRow(state: DetailUiState, actions: DetailScreenActions) {
     val tabs = state.tabs
-    PrimaryTabRow(
-        selectedTabIndex = tabs.indexOf(state.selectedTab).coerceAtLeast(0),
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        tabs.forEach { tab ->
-            // Five tabs are too narrow for the padding of the default text tab
-            Tab(
-                selected = tab == state.selectedTab,
-                onClick = { actions.onTabSelected(tab) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(
-                    text = stringResource(
-                        when (tab) {
-                            DetailTab.NOTES -> CommonR.string.Notes
-                            DetailTab.LAPS -> CommonR.string.Laps
-                            DetailTab.MAP -> CommonR.string.Map
-                            DetailTab.GRAPH -> CommonR.string.Graph
-                            DetailTab.UPLOAD -> CommonR.string.Upload
-                        },
-                    ),
-                    style = MaterialTheme.typography.titleSmall,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 2.dp),
-                )
-            }
-        }
-    }
+    RunnerUpTabRow(
+        titles = tabs.map { tab ->
+            stringResource(
+                when (tab) {
+                    DetailTab.NOTES -> CommonR.string.Notes
+                    DetailTab.LAPS -> CommonR.string.Laps
+                    DetailTab.MAP -> CommonR.string.Map
+                    DetailTab.GRAPH -> CommonR.string.Graph
+                    DetailTab.UPLOAD -> CommonR.string.Upload
+                },
+            )
+        },
+        selectedIndex = tabs.indexOf(state.selectedTab).coerceAtLeast(0),
+        onSelect = { index -> actions.onTabSelected(tabs[index]) },
+    )
 }
 
 @Composable
@@ -381,7 +364,13 @@ private fun NotesTab(
             value = state.notes,
             onValueChange = actions::onNotesChanged,
             readOnly = !state.edit,
-            placeholder = { Text(stringResource(CommonR.string.Notes_about_your_workout)) },
+            textStyle = LocalTextStyle.current.copy(fontSize = 18.sp),
+            placeholder = {
+                Text(
+                    text = stringResource(CommonR.string.Notes_about_your_workout),
+                    fontSize = 18.sp,
+                )
+            },
             minLines = 4,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             colors = TextFieldDefaults.colors(
@@ -460,8 +449,7 @@ private fun LapsTab(state: DetailUiState, bottomInset: Dp) {
 private fun LapValue(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 14.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.End,
         modifier = modifier,
     )
