@@ -21,47 +21,29 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.AdapterView.OnItemClickListener;
-import android.widget.ImageView;
-import android.widget.ListView;
-import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.appcompat.content.res.AppCompatResources;
-import androidx.core.content.ContextCompat;
-import androidx.cursoradapter.widget.CursorAdapter;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.app.LoaderManager.LoaderCallbacks;
 import androidx.loader.content.Loader;
-import java.util.Calendar;
-import java.util.Date;
-import org.runnerup.R;
 import org.runnerup.common.util.Constants;
 import org.runnerup.db.ActivityCleaner;
 import org.runnerup.db.DBHelper;
-import org.runnerup.db.entities.ActivityEntity;
 import org.runnerup.util.Formatter;
 import org.runnerup.util.SimpleCursorLoader;
-import org.runnerup.workout.Sport;
 
-public class HistoryFragment extends Fragment
-    implements Constants, OnItemClickListener, LoaderCallbacks<Cursor> {
+public class HistoryFragment extends Fragment implements Constants, LoaderCallbacks<Cursor> {
 
   private SQLiteDatabase mDB = null;
-  private Formatter formatter = null;
-
-  CursorAdapter cursorAdapter = null;
-  View fab = null;
+  private HistoryViewModel viewModel = null;
 
   private final ActivityResultLauncher<Intent> manualActivityLauncher =
       registerForActivityResult(
@@ -73,33 +55,41 @@ public class HistoryFragment extends Fragment
           new StartActivityForResult(),
           result -> LoaderManager.getInstance(this).restartLoader(0, null, this));
 
-  public HistoryFragment() {
-    super(R.layout.history);
+  private final HistoryScreenActions screenActions =
+      new HistoryScreenActions() {
+        @Override
+        public void onActivityClick(long id) {
+          Intent intent = new Intent(requireContext(), DetailActivity.class);
+          intent.putExtra("ID", id);
+          intent.putExtra("mode", "details");
+          detailActivityLauncher.launch(intent);
+        }
+
+        @Override
+        public void onAddClick() {
+          manualActivityLauncher.launch(new Intent(requireContext(), ManualActivity.class));
+        }
+      };
+
+  @NonNull
+  @Override
+  public View onCreateView(
+      @NonNull LayoutInflater inflater,
+      @Nullable ViewGroup container,
+      @Nullable Bundle savedInstanceState) {
+    Context context = requireContext();
+    Formatter formatter = new Formatter(context);
+    viewModel = new ViewModelProvider(this).get(HistoryViewModel.class);
+    return new HistoryComposeHost(context, viewModel.getUiState(), formatter, screenActions)
+        .getComposeView();
   }
 
   @Override
   public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
-
-    ListView listView = view.findViewById(R.id.history_list);
-    fab = view.findViewById(R.id.history_add);
-
-    Context context = requireContext();
-    fab.setOnClickListener(
-        v -> {
-          Intent i = new Intent(context, ManualActivity.class);
-          manualActivityLauncher.launch(i);
-        });
-
-    mDB = DBHelper.getReadableDatabase(context);
-    formatter = new Formatter(context);
-    listView.setDividerHeight(2);
-    listView.setOnItemClickListener(this);
-    cursorAdapter = new HistoryListAdapter(context, null);
-    listView.setAdapter(cursorAdapter);
+    mDB = DBHelper.getReadableDatabase(requireContext());
 
     LoaderManager.getInstance(this).initLoader(0, null, this);
-    AppCompatDelegate.setCompatVectorFromResourcesEnabled(true);
 
     new ActivityCleaner().conditionalRecompute(mDB);
   }
@@ -136,113 +126,11 @@ public class HistoryFragment extends Fragment
 
   @Override
   public void onLoadFinished(@NonNull Loader<Cursor> arg0, Cursor arg1) {
-    cursorAdapter.swapCursor(arg1);
+    viewModel.setActivities(arg1);
   }
 
   @Override
   public void onLoaderReset(@NonNull Loader<Cursor> arg0) {
-    cursorAdapter.swapCursor(null);
-  }
-
-  @Override
-  public void onItemClick(AdapterView<?> arg0, View arg1, int position, long id) {
-    Intent intent = new Intent(requireContext(), DetailActivity.class);
-    intent.putExtra("ID", id);
-    intent.putExtra("mode", "details");
-    detailActivityLauncher.launch(intent);
-  }
-
-  class HistoryListAdapter extends CursorAdapter {
-    final LayoutInflater inflater;
-
-    HistoryListAdapter(Context context, Cursor c) {
-      super(context, c, true);
-      inflater = LayoutInflater.from(context);
-    }
-
-    private boolean sameMonthAsPrevious(int curYear, int curMonth, Cursor cursor) {
-      int curPosition = cursor.getPosition();
-      if (curPosition == 0) return false;
-
-      cursor.moveToPrevious();
-      long prevTimeInSecs = new ActivityEntity(cursor).getStartTime();
-
-      Calendar prevCal = Calendar.getInstance();
-      prevCal.setTime(new Date(prevTimeInSecs * 1000));
-      return prevCal.get(Calendar.YEAR) == curYear && prevCal.get(Calendar.MONTH) == curMonth;
-    }
-
-    @Override
-    public void bindView(View view, Context context, Cursor cursor) {
-      ActivityEntity ae = new ActivityEntity(cursor);
-
-      // month + day
-      Date curDate = new Date(ae.getStartTime() * 1000);
-      Calendar cal = Calendar.getInstance();
-      cal.setTime(curDate);
-
-      TextView sectionTitle = view.findViewById(R.id.history_section_title);
-      int year = cal.get(Calendar.YEAR);
-      int month = cal.get(Calendar.MONTH);
-      if (sameMonthAsPrevious(year, month, cursor)) {
-        sectionTitle.setVisibility(View.GONE);
-      } else {
-        sectionTitle.setVisibility(View.VISIBLE);
-        sectionTitle.setText(formatter.formatMonth(curDate));
-      }
-
-      TextView dateText = view.findViewById(R.id.history_list_date);
-      dateText.setText(formatter.formatDateTime(ae.getStartTime()));
-
-      // distance
-      Double d = ae.getDistance();
-      TextView distanceText = view.findViewById(R.id.history_list_distance);
-      if (d != null) {
-        distanceText.setText(formatter.formatDistance(Formatter.Format.TXT_SHORT, d.longValue()));
-      } else {
-        distanceText.setText("");
-      }
-
-      // sport + additional info
-      Integer s = ae.getSport();
-      ImageView emblem = view.findViewById(R.id.history_list_emblem);
-      TextView additionalInfo = view.findViewById(R.id.history_list_additional);
-
-      int sportColor = ContextCompat.getColor(context, Sport.colorOf(s));
-      Drawable sportDrawable =
-          AppCompatResources.getDrawable(context, Sport.drawableColored16Of(s));
-      emblem.setImageDrawable(sportDrawable);
-      distanceText.setTextColor(sportColor);
-      additionalInfo.setTextColor(sportColor);
-      Integer hr = ae.getAvgHr();
-      if (hr != null) {
-        additionalInfo.setText(formatter.formatHeartRate(Formatter.Format.TXT_SHORT, hr));
-      } else {
-        additionalInfo.setText(null);
-      }
-
-      // duration
-      Long dur = ae.getTime();
-      TextView durationText = view.findViewById(R.id.history_list_duration);
-      if (dur != null) {
-        durationText.setText(formatter.formatElapsedTime(Formatter.Format.TXT_SHORT, dur));
-      } else {
-        durationText.setText("");
-      }
-
-      // pace
-      TextView paceText = view.findViewById(R.id.history_list_pace);
-      String paceTextContents = "";
-      if (d != null && dur != null && dur != 0) {
-        paceTextContents =
-            formatter.formatVelocityByPreferredUnit(Formatter.Format.TXT_LONG, d / dur);
-      }
-      paceText.setText(paceTextContents);
-    }
-
-    @Override
-    public View newView(Context context, Cursor cursor, ViewGroup parent) {
-      return inflater.inflate(R.layout.history_row, parent, false);
-    }
+    viewModel.setActivities(null);
   }
 }
