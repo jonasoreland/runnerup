@@ -174,7 +174,7 @@ internal fun OverflowMenu(entries: List<MenuEntry>, tint: Color = LocalContentCo
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            offset = DpOffset(8.dp, (-48).dp),
+            offset = DpOffset((-8).dp, (-48).dp),
         ) {
             entries.forEach { entry ->
                 DropdownMenuItem(
