@@ -171,7 +171,7 @@
 
         <activity
             android:name=".view.UploadActivity"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme.NoActionBar" />
 
         <activity
             android:name=".view.ManageWorkoutsActivity"
