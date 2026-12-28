@@ -250,18 +250,15 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
         }
 
         @Override
-        @SuppressWarnings("deprecation")
-        public void onDescriptorRead(
+        public void onDescriptorWrite(
             BluetoothGatt gatt, BluetoothGattDescriptor btDesc, int status) {
-          onDescriptorRead(gatt, btDesc, status, btDesc.getValue());
-        }
-
-        @Override
-        public void onDescriptorRead(
-            BluetoothGatt gatt, BluetoothGattDescriptor btDesc, int status, byte[] value) {
-          BluetoothGattCharacteristic mHRMcharac = btDesc.getCharacteristic();
-          if (!enableNotification(gatt, true, mHRMcharac)) {
-            reportConnectFailed("Failed to enable notification in onDescriptorRead");
+          log("onDescriptorWrite(): " + btDesc.getUuid() + ", status: " + statusToString(status));
+          if (!checkBtGatt(gatt, false)) {
+            return;
+          }
+          // Also called when notifications are disabled at disconnect
+          if (mIsConnecting && status != BluetoothGatt.GATT_SUCCESS) {
+            reportConnectFailed("Failed to enable notification in onDescriptorWrite");
           }
         }
 
@@ -355,10 +352,11 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
             reportConnectFailed("CCC for HEART RATE MEASUREMENT charateristic not found!");
             return;
           }
-          if (!readDescriptor(btGatt, mHRMccc)) {
-            reportConnectFailed("readDescriptor() is failed");
+          // Do not read the descriptor first, some devices (Pixel Watch 2) never answer that
+          if (!enableNotification(btGatt, true, mHRMcharac)) {
+            reportConnectFailed("Failed to enable notification in startHR");
           }
-          // Continue in onDescriptorRead
+          // Continue in onCharacteristicChanged
         }
 
         private boolean readBatteryLevel() {
@@ -719,19 +717,6 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
       return false;
     }
     return gatt.readCharacteristic(characteristic);
-  }
-
-  private boolean readDescriptor(BluetoothGatt gatt, BluetoothGattDescriptor descriptor) {
-    if (gatt == null) {
-      return false;
-    }
-    if (descriptor == null) {
-      return false;
-    }
-    if (!checkPermission(Manifest.permission.BLUETOOTH_CONNECT, "btGatt.readDescriptor")) {
-      return false;
-    }
-    return gatt.readDescriptor(descriptor);
   }
 
   private void disconnect(BluetoothGatt gatt) {
