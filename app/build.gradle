@@ -181,7 +181,6 @@ dependencies {
     implementation libs.core.location.altitude
     implementation libs.core
 
-    latestImplementation libs.material
     if (rootProject.ext.enableWear) {
         latestImplementation libs.play.services.wearable
     }

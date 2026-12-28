@@ -23,7 +23,6 @@ googleWear = "2.9.0"
 hamcrest = "3.0"
 junit = "4.13.2"
 kotlin = "2.5.0"
-material = "1.14.0"
 mapboxMaps = "11.32.1"
 mockitoCore = "5.25.0"
 mpchartlib = "v4.0.1"
@@ -56,7 +55,6 @@ gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref
 hamcrest = { module = "org.hamcrest:hamcrest", version.ref = "hamcrest" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 mapbox-maps = { group = "com.mapbox.maps", name = "android-ndk27", version.ref = "mapboxMaps" }
-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockitoCore" }
 mpchartlib = { group = "com.github.PhilJay.MPAndroidChart", name = "MPChartLib", version.ref = "mpchartlib" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
