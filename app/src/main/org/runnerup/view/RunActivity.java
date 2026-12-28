@@ -49,27 +49,20 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
 import java.util.Timer;
 import java.util.TimerTask;
 import org.runnerup.BuildConfig;
 import org.runnerup.R;
 import org.runnerup.common.tracker.TrackerState;
-import org.runnerup.common.util.Constants;
 import org.runnerup.tracker.Tracker;
 import org.runnerup.tracker.component.TrackerHRM;
 import org.runnerup.util.Formatter;
 import org.runnerup.util.TickListener;
-import org.runnerup.util.ViewUtil;
-import org.runnerup.workout.Intensity;
 import org.runnerup.workout.Scope;
-import org.runnerup.workout.Step;
 import org.runnerup.workout.Workout;
 
 public class RunActivity extends AppCompatActivity implements TickListener {
@@ -85,26 +78,15 @@ public class RunActivity extends AppCompatActivity implements TickListener {
           new ActivityResultContracts.StartActivityForResult(),
           result -> handleActivityResult(1, result.getResultCode(), result.getData()));
 
-  private RunComposeHost composeHost = null;
-  private RunUiState currentUiState = null;
+  private RunViewModel viewModel = null;
   private TextView countdownProxyView = null;
   private TextView hrDebugProxyView = null;
-  private Step currentStep = null;
   private Formatter formatter = null;
-  private String velocityLabel = "";
-  private String lapButtonText = "";
   private boolean lockButtons = false;
   // A circular buffer for tap events
   private final long[] mTapArray = {0, 0};
   private int mTapIndex = 0;
   private boolean buttonsLocked = false;
-
-  static class WorkoutRow {
-    Step step = null;
-    public int level;
-  }
-
-  private final ArrayList<WorkoutRow> workoutRows = new ArrayList<>();
 
   @SuppressLint("SourceLockedOrientationActivity")
   @Override
@@ -119,7 +101,8 @@ public class RunActivity extends AppCompatActivity implements TickListener {
     }
 
     formatter = new Formatter(this);
-    velocityLabel = formatter.formatVelocityLabel();
+    viewModel = new ViewModelProvider(this).get(RunViewModel.class);
+    viewModel.setVelocityLabel(formatter.formatVelocityLabel());
 
     countdownProxyView = new TextView(this);
     countdownProxyView.setVisibility(View.INVISIBLE);
@@ -140,29 +123,12 @@ public class RunActivity extends AppCompatActivity implements TickListener {
       hrDebugProxyView = null;
     }
 
-    currentUiState =
-        new RunUiState(
-            velocityLabel,
-            false,
-            false,
-            new MetricRowState("", "", "", ""),
-            new MetricRowState("", "", "", ""),
-            new MetricRowState("", "", "", ""),
-            new MetricRowState("", "", "", ""),
-            "",
-            false,
-            Collections.emptyList(),
-            0,
-            false,
-            "",
-            lapButtonText,
-            false,
-            buttonsLocked);
+    viewModel.setButtonsLocked(buttonsLocked);
 
-    composeHost =
+    RunComposeHost composeHost =
         new RunComposeHost(
             this,
-            currentUiState,
+            viewModel.getUiState(),
             this::onNewLapClick,
             this::onPauseButtonClick,
             this::onStopButtonClick,
@@ -185,7 +151,6 @@ public class RunActivity extends AppCompatActivity implements TickListener {
                 }
               }
             });
-    ViewUtil.Insets(composeHost.getComposeView(), true);
 
     showOnLockScreen(showOnLockScreen);
     if (keepScreenOn) {
@@ -206,27 +171,7 @@ public class RunActivity extends AppCompatActivity implements TickListener {
       Arrays.fill(mTapArray, 0);
       // set index so next tap is not message
       mTapIndex = 1;
-      if (currentUiState != null && composeHost != null) {
-        currentUiState =
-            new RunUiState(
-                currentUiState.getVelocityLabel(),
-                currentUiState.getShowHr(),
-                currentUiState.getShowInterval(),
-                currentUiState.getTotal(),
-                currentUiState.getInterval(),
-                currentUiState.getLap(),
-                currentUiState.getCurrent(),
-                currentUiState.getCountdownText(),
-                currentUiState.getCountdownVisible(),
-                currentUiState.getWorkoutRows(),
-                currentUiState.getCurrentStepIndex(),
-                currentUiState.getHrDebugVisible(),
-                currentUiState.getHrDebugText(),
-                currentUiState.getLapButtonText(),
-                currentUiState.isPaused(),
-                buttonsLocked);
-        composeHost.updateState(currentUiState);
-      }
+      viewModel.setButtonsLocked(buttonsLocked);
     } else {
       if (mTapIndex == 0) {
         Toast.makeText(
@@ -300,20 +245,7 @@ public class RunActivity extends AppCompatActivity implements TickListener {
 
     startTimer();
 
-    populateWorkoutList();
-    lapButtonText = getString(org.runnerup.common.R.string.Lap);
     mTracker.displayNotificationState();
-  }
-
-  private void populateWorkoutList() {
-    workoutRows.clear();
-    List<Workout.StepListEntry> list = workout.getStepList();
-    for (Workout.StepListEntry aList : list) {
-      WorkoutRow row = new WorkoutRow();
-      row.level = aList.level();
-      row.step = aList.step();
-      workoutRows.add(row);
-    }
   }
 
   private Timer timer = null;
@@ -535,166 +467,17 @@ public class RunActivity extends AppCompatActivity implements TickListener {
       return;
     }
 
-    double ad = workout.getDistance(Scope.ACTIVITY);
-    double at = workout.getTime(Scope.ACTIVITY);
-    double ap = workout.getSpeed(Scope.ACTIVITY);
-
-    double ld = workout.getDistance(Scope.LAP);
-    double lt = workout.getTime(Scope.LAP);
-    double lp = workout.getSpeed(Scope.LAP);
-
-    boolean showInterval =
-        this.currentStep != null
-            && workout.getWorkoutType() != Constants.WORKOUT_TYPE.BASIC
-            && this.currentStep.getIntensity() == Intensity.ACTIVE;
-
-    String intTime = "";
-    String intDist = "";
-    String intPace = "";
-    if (showInterval) {
-      double id = workout.getDistance(Scope.STEP);
-      double it = workout.getTime(Scope.STEP);
-      double ip = workout.getSpeed(Scope.STEP);
-      intTime = formatter.formatElapsedTime(Formatter.Format.TXT_SHORT, Math.round(it));
-      intDist = formatter.formatDistance(Formatter.Format.TXT_LONG, Math.round(id));
-      intPace = formatter.formatVelocityByPreferredUnit(Formatter.Format.TXT_SHORT, ip);
-    }
-
-    double cp = workout.getSpeed(Scope.CURRENT);
-
     boolean showHr = mTracker.isComponentConnected(TrackerHRM.NAME);
-    String actHr = "";
-    String lapHrStr = "";
-    String intHrStr = "";
-    String curHrStr = "";
-    boolean hrDebugVisible = false;
-    String hrDebugText = "";
-    if (showHr) {
-      actHr =
-          formatter.formatHeartRate(
-              Formatter.Format.TXT_SHORT, workout.getHeartRate(Scope.ACTIVITY));
-      lapHrStr =
-          formatter.formatHeartRate(Formatter.Format.TXT_SHORT, workout.getHeartRate(Scope.LAP));
-      intHrStr =
-          formatter.formatHeartRate(Formatter.Format.TXT_SHORT, workout.getHeartRate(Scope.STEP));
-      curHrStr =
-          formatter.formatHeartRate(
-              Formatter.Format.TXT_SHORT, workout.getHeartRate(Scope.CURRENT));
-      if (hrDebugProxyView != null) {
-        mTracker.setHrDebug(hrDebugProxyView);
-        hrDebugVisible = true;
-        hrDebugText = hrDebugProxyView.getText().toString();
-      }
+    String hrDebug = null;
+    if (showHr && hrDebugProxyView != null) {
+      mTracker.setHrDebug(hrDebugProxyView);
+      hrDebug = hrDebugProxyView.getText().toString();
     }
-
-    Step curr = workout.getCurrentStep();
-    if (curr != currentStep) {
-      currentStep = curr;
-    }
-
-    int currentIdx = getPosition(workoutRows, currentStep);
-    List<RunWorkoutRowState> rows = buildWorkoutRowStates();
-
-    CharSequence countdownCs = countdownProxyView.getText();
-    String countdownRaw = countdownCs != null ? countdownCs.toString() : "";
-    boolean countdownVisible =
-        countdownProxyView.getVisibility() == View.VISIBLE && !countdownRaw.isEmpty();
-    String countdownText = countdownVisible ? countdownRaw : "";
-
-    currentUiState =
-        new RunUiState(
-            velocityLabel,
-            showHr,
-            showInterval,
-            new MetricRowState(
-                formatter.formatElapsedTime(Formatter.Format.TXT_SHORT, Math.round(at)),
-                formatter.formatDistance(Formatter.Format.TXT_SHORT, Math.round(ad)),
-                formatter.formatVelocityByPreferredUnit(Formatter.Format.TXT_SHORT, ap),
-                actHr),
-            new MetricRowState(intTime, intDist, intPace, intHrStr),
-            new MetricRowState(
-                formatter.formatElapsedTime(Formatter.Format.TXT_SHORT, Math.round(lt)),
-                formatter.formatDistance(Formatter.Format.TXT_LONG, Math.round(ld)),
-                formatter.formatVelocityByPreferredUnit(Formatter.Format.TXT_SHORT, lp),
-                lapHrStr),
-            new MetricRowState(
-                "",
-                "",
-                formatter.formatVelocityByPreferredUnit(Formatter.Format.TXT_SHORT, cp),
-                curHrStr),
-            countdownText,
-            countdownVisible,
-            rows,
-            currentIdx,
-            hrDebugVisible,
-            hrDebugText,
-            lapButtonText,
-            workout.isPaused(),
-            buttonsLocked);
-
-    if (composeHost != null) {
-      composeHost.updateState(currentUiState);
-    }
-  }
-
-  private List<RunWorkoutRowState> buildWorkoutRowStates() {
-    Resources res = getResources();
-    ArrayList<RunWorkoutRowState> result = new ArrayList<>(workoutRows.size());
-    for (WorkoutRow row : workoutRows) {
-      Step step = row.step;
-      if (step == null) {
-        continue;
-      }
-      String intensity = res.getString(step.getIntensity().getTextId());
-      String durationType = "";
-      String durationValue = "";
-      if (step.getDurationType() != null) {
-        durationType = res.getString(step.getDurationType().getTextId());
-        durationValue =
-            formatter.format(
-                Formatter.Format.TXT_LONG, step.getDurationType(), step.getDurationValue());
-      }
-      if (step.getIntensity() == Intensity.REPEAT) {
-        if (step.getCurrentRepeat() >= step.getRepeatCount()) {
-          durationValue = getString(org.runnerup.common.R.string.Finished);
-        } else {
-          durationValue =
-              String.format(
-                  Locale.getDefault(),
-                  "%d/%d",
-                  (step.getCurrentRepeat() + 1),
-                  step.getRepeatCount());
-        }
-      }
-      String targetPace;
-      if (step.getTargetType() == null) {
-        targetPace = "";
-      } else {
-        double minValue = step.getTargetValue().minValue;
-        double maxValue = step.getTargetValue().maxValue;
-        if (minValue == maxValue) {
-          targetPace = formatter.format(Formatter.Format.TXT_SHORT, step.getTargetType(), minValue);
-        } else {
-          targetPace =
-              String.format(
-                  Locale.getDefault(),
-                  "%s-%s",
-                  formatter.format(Formatter.Format.TXT_SHORT, step.getTargetType(), minValue),
-                  formatter.format(Formatter.Format.TXT_SHORT, step.getTargetType(), maxValue));
-        }
-      }
-      result.add(
-          new RunWorkoutRowState(
-              intensity, row.level, durationType, durationValue, targetPace, currentStep == step));
-    }
-    return result;
-  }
-
-  private int getPosition(ArrayList<WorkoutRow> workoutRows, Step currentActivity) {
-    for (int i = 0; i < workoutRows.size(); i++) {
-      if (workoutRows.get(i).step == currentActivity) return i;
-    }
-    return 0;
+    String countdown =
+        countdownProxyView.getVisibility() == View.VISIBLE
+            ? countdownProxyView.getText().toString()
+            : null;
+    viewModel.updateWorkout(workout, formatter, getResources(), showHr, countdown, hrDebug);
   }
 
   private boolean mIsBound = false;

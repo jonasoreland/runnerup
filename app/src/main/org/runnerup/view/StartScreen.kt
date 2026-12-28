@@ -63,7 +63,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -138,8 +137,8 @@ fun StartScreen(
             Column(modifier = Modifier.fillMaxSize()) {
                 PrimaryTabRow(
                     selectedTabIndex = state.selectedTab,
-                    containerColor = colorResource(R.color.subsectionBg),
-                    contentColor = colorResource(R.color.colorText),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
                     Tab(
                         selected = state.selectedTab == 0,
@@ -183,7 +182,7 @@ fun StartScreen(
             if (state.startButtonVisible) {
                 FloatingActionButton(
                     onClick = actions.onStartWorkout,
-                    containerColor = colorResource(R.color.colorPrimaryFab),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = Color.White,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -209,7 +208,7 @@ private fun SportToolbar(
     val selectedLabel = sports.getOrElse(selectedIndex) { "" }
 
     Surface(
-        color = colorResource(R.color.colorPrimary),
+        color = MaterialTheme.colorScheme.primary,
         shadowElevation = 4.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -460,7 +459,7 @@ private fun IntervalTabContent(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(CommonR.string.warm_up),
-                    color = colorResource(R.color.colorTextSecondary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Row(
@@ -477,7 +476,7 @@ private fun IntervalTabContent(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(CommonR.string.cool_down),
-                    color = colorResource(R.color.colorTextSecondary),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -608,7 +607,7 @@ private fun AdvancedTabContent(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .background(colorResource(R.color.subsectionBg)),
+                .background(MaterialTheme.colorScheme.surface),
             contentPadding = PaddingValues(
                 start = margin,
                 top = margin,
@@ -669,7 +668,7 @@ private fun StartStatusBar(
     onGpsEnableClick: () -> Unit,
 ) {
     Surface(
-        color = Color(0xFF424242),
+        color = RunnerUpTheme.colors.statusBar,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggleDetails),
@@ -689,7 +688,7 @@ private fun StartStatusBar(
                         if (state.showNoDevicesConnected) {
                             Text(
                                 text = stringResource(CommonR.string.No_devices_connected),
-                                color = colorResource(R.color.colorText),
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 12.sp,
                             )
                         }
@@ -704,7 +703,7 @@ private fun StartStatusBar(
                             if (state.statusDetailsShown && state.hrMessage.isNotEmpty()) {
                                 Text(
                                     text = state.hrMessage,
-                                    color = colorResource(R.color.colorText),
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 12.sp,
                                     modifier = Modifier.padding(end = 8.dp),
                                 )
@@ -721,7 +720,7 @@ private fun StartStatusBar(
                             if (state.wearOsMessage.isNotEmpty()) {
                                 Text(
                                     text = state.wearOsMessage,
-                                    color = colorResource(R.color.colorText),
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 12.sp,
                                     modifier = Modifier.padding(end = 8.dp),
                                 )
@@ -741,7 +740,7 @@ private fun StartStatusBar(
                             if (state.gpsMessage.isNotEmpty()) {
                                 Text(
                                     text = state.gpsMessage,
-                                    color = colorResource(R.color.colorText),
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 12.sp,
                                 )
                             }
@@ -763,7 +762,7 @@ private fun StartStatusBar(
                             }
                             Text(
                                 text = state.gpsDetailMessage,
-                                color = colorResource(R.color.colorText),
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 12.sp,
                             )
                         }
@@ -794,7 +793,7 @@ private fun StartStatusBar(
                 TextButton(onClick = onGpsEnableClick) {
                     Text(
                         text = buttonText.uppercase(Locale.forLanguageTag(androidx.compose.ui.platform.LocalLocale.current.toLanguageTag())),
-                        color = colorResource(R.color.colorAccent),
+                        color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Medium,
                     )
                 }
@@ -820,18 +819,18 @@ private fun SettingRow(
         if (label.isNotEmpty()) {
             Text(
                 text = label,
-                color = colorResource(R.color.colorText),
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 16.sp,
             )
             Spacer(modifier = Modifier.height(2.dp))
         }
         Text(
             text = value,
-            color = colorResource(R.color.colorTextSecondary),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp,
         )
         Spacer(modifier = Modifier.height(8.dp))
-        HorizontalDivider(color = Color(0x33FFFFFF))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -864,7 +863,7 @@ private fun SingleChoiceDialog(
                         Text(
                             text = option,
                             color = if (isSelected) {
-                                colorResource(R.color.colorAccent)
+                                MaterialTheme.colorScheme.secondary
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },

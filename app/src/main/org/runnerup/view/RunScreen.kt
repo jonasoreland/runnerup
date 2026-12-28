@@ -31,12 +31,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -52,7 +55,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
@@ -65,13 +67,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.runnerup.common.R as CommonR
 
 class RunComposeHost(
     context: Context,
-    initialState: RunUiState,
+    state: StateFlow<RunUiState>,
     onNewLap: Runnable,
     onPauseResume: Runnable,
     onStop: Runnable,
@@ -80,9 +81,6 @@ class RunComposeHost(
     fun interface LongTapCallback {
         fun onDown(eventTimeMillis: Long)
     }
-
-    private val _state = MutableStateFlow(initialState)
-    val state = _state.asStateFlow()
 
     val composeView: ComposeView = ComposeView(context).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -99,34 +97,10 @@ class RunComposeHost(
             }
         }
     }
-
-    fun updateState(newState: RunUiState) {
-        _state.value = newState
-    }
 }
 
 private val CardShape = RoundedCornerShape(7.dp)
 private val ButtonShape = RoundedCornerShape(5.dp)
-
-private val MetricCardBrush = Brush.linearGradient(
-    colors = listOf(Color(0xDD000000), Color(0xDD2ECCFA)),
-)
-
-private val BlueButtonBrush = Brush.verticalGradient(
-    colors = listOf(Color(0xFF113366), Color(0xFF001122)),
-)
-
-private val GreenButtonBrush = Brush.verticalGradient(
-    colors = listOf(Color(0xFF7FB883), Color(0xFF1B5934)),
-)
-
-private val RedButtonBrush = Brush.verticalGradient(
-    colors = listOf(Color(0xFFAB5671), Color(0xFFAB373A)),
-)
-
-private val GrayButtonBrush = Brush.verticalGradient(
-    colors = listOf(Color(0xFF555555), Color(0xFF222222)),
-)
 
 @Composable
 fun RunScreen(
@@ -147,7 +121,8 @@ fun RunScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(RunnerUpTheme.colors.runBackground)
+            .windowInsetsPadding(WindowInsets.systemBars)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(
@@ -222,11 +197,11 @@ fun RunScreen(
                     text = state.countdownText,
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = RunnerUpTheme.colors.onRunBackground,
                     modifier = Modifier
                         .clip(CardShape)
-                        .background(MetricCardBrush)
-                        .border(2.dp, Color.White, CardShape)
+                        .background(RunnerUpTheme.colors.metricCard)
+                        .border(2.dp, RunnerUpTheme.colors.onRunBackground, CardShape)
                         .padding(20.dp),
                 )
             }
@@ -248,7 +223,7 @@ fun RunScreen(
         if (state.hrDebugVisible) {
             Text(
                 text = state.hrDebugText,
-                color = Color.White,
+                color = RunnerUpTheme.colors.onRunBackground,
                 fontSize = 12.sp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -263,9 +238,9 @@ fun RunScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             RunActionButton(
-                text = state.lapButtonText.ifEmpty { stringResource(CommonR.string.Lap) },
+                text = stringResource(CommonR.string.Lap),
                 iconRes = CommonR.drawable.ic_av_newlap,
-                brush = BlueButtonBrush,
+                brush = RunnerUpTheme.colors.actionButton,
                 onClick = onNewLap,
                 modifier = Modifier.weight(1f),
             )
@@ -278,7 +253,7 @@ fun RunScreen(
                 } else {
                     CommonR.drawable.ic_av_pause
                 },
-                brush = if (state.isPaused) GreenButtonBrush else BlueButtonBrush,
+                brush = if (state.isPaused) RunnerUpTheme.colors.resumeButton else RunnerUpTheme.colors.actionButton,
                 onClick = onPauseResume,
                 modifier = Modifier.weight(1f),
             )
@@ -286,7 +261,7 @@ fun RunScreen(
         RunActionButton(
             text = stringResource(CommonR.string.Stop),
             iconRes = CommonR.drawable.ic_av_stop,
-            brush = if (state.buttonsLocked) GrayButtonBrush else RedButtonBrush,
+            brush = if (state.buttonsLocked) RunnerUpTheme.colors.lockedButton else RunnerUpTheme.colors.stopButton,
             onClick = onStop,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -300,7 +275,7 @@ private fun RunHeaderText(
 ) {
     Text(
         text = text,
-        color = Color.White,
+        color = RunnerUpTheme.colors.onRunBackground,
         fontSize = 15.sp,
         fontStyle = FontStyle.Italic,
         textAlign = TextAlign.End,
@@ -318,13 +293,13 @@ private fun MetricRowCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(MetricCardBrush)
-            .border(2.dp, Color.White, CardShape)
+            .background(RunnerUpTheme.colors.metricCard)
+            .border(2.dp, RunnerUpTheme.colors.onRunBackground, CardShape)
             .padding(horizontal = 4.dp, vertical = 2.dp),
     ) {
         Text(
             text = title,
-            color = Color.White,
+            color = RunnerUpTheme.colors.onRunBackground,
             fontSize = 15.sp,
             fontStyle = FontStyle.Italic,
             modifier = Modifier.padding(start = 10.dp),
@@ -355,7 +330,7 @@ private fun MetricValueText(
 ) {
     Text(
         text = text,
-        color = Color.White,
+        color = RunnerUpTheme.colors.onRunBackground,
         fontSize = 20.sp,
         textAlign = TextAlign.End,
         modifier = modifier,
@@ -367,30 +342,30 @@ private fun WorkoutStepRow(row: RunWorkoutRowState) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (row.isCurrent) Color(0xFF333333) else Color.Black)
+            .background(if (row.isCurrent) RunnerUpTheme.colors.currentStepBackground else RunnerUpTheme.colors.runBackground)
             .padding(vertical = 4.dp, horizontal = 4.dp),
         horizontalArrangement = Arrangement.Start,
     ) {
         Text(
             text = row.intensity,
-            color = Color.White,
+            color = RunnerUpTheme.colors.onRunBackground,
             modifier = Modifier
                 .weight(1f)
                 .padding(start = (row.level * 10).dp),
         )
         Text(
             text = row.durationType,
-            color = Color.White,
+            color = RunnerUpTheme.colors.onRunBackground,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = row.durationValue,
-            color = Color.White,
+            color = RunnerUpTheme.colors.onRunBackground,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = row.targetPace,
-            color = Color.White,
+            color = RunnerUpTheme.colors.onRunBackground,
             modifier = Modifier.weight(1f),
         )
     }
@@ -415,7 +390,7 @@ private fun RunActionButton(
     ) {
         Text(
             text = text,
-            color = Color.White,
+            color = RunnerUpTheme.colors.onRunBackground,
             fontSize = 20.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier
@@ -453,7 +428,6 @@ fun RunScreenPreview() {
                     RunWorkoutRowState("Rest", 1, "Time", "01:00", "", false),
                 ),
                 currentStepIndex = 1,
-                lapButtonText = "Lap",
             ),
         )
     }

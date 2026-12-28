@@ -47,7 +47,6 @@ data class RunUiState(
     val currentStepIndex: Int = 0,
     val hrDebugVisible: Boolean = false,
     val hrDebugText: String = "",
-    val lapButtonText: String = "",
     val isPaused: Boolean = false,
     val buttonsLocked: Boolean = false,
 )

@@ -5,6 +5,8 @@ buildscript {
     }
     dependencies {
         classpath libs.gradlePlugin
+        // AGP bundles an older Kotlin than the Compose compiler plugin, keep them the same
+        classpath libs.kotlin.gradle.plugin
     }
 }
 
