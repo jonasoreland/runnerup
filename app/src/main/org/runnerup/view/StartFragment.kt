@@ -421,7 +421,12 @@ class StartFragment : Fragment(), TickListener, GpsInformation {
         val basicAudioVal = p.getString(getString(R.string.pref_basic_audio), defaultLabel) ?: defaultLabel
         val intervalAudioVal = p.getString(getString(R.string.pref_interval_audio), defaultLabel) ?: defaultLabel
         val advancedAudioVal = p.getString(getString(R.string.pref_advanced_audio), defaultLabel) ?: defaultLabel
-        val workoutVal = p.getString(getString(R.string.pref_advanced_workout), "") ?: ""
+        var workoutVal = p.getString(getString(R.string.pref_advanced_workout), "") ?: ""
+        if (workoutVal.isEmpty() && workoutItems.size > 1) {
+            // Select the first workout, the last item is the one to manage the workouts
+            workoutVal = workoutItems.first()
+            p.edit { putString(getString(R.string.pref_advanced_workout), workoutVal) }
+        }
 
         val hrzDisabled = !hrz.hrZones.isConfigured
         var targetType = p.getInt(getString(R.string.pref_basic_target_type), -1)

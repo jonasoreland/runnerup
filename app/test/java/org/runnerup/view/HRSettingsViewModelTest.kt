@@ -37,4 +37,15 @@ class HRSettingsViewModelTest {
         assertTrue(viewModel.uiState.value.log.startsWith("1000: "))
         assertEquals(5000, viewModel.uiState.value.log.length)
     }
+
+    @Test
+    fun resetForgetsTheConnection() {
+        viewModel.addLog("open")
+        viewModel.setDevice("Sensor", "140")
+        viewModel.setBatteryLevel(80)
+
+        viewModel.reset()
+
+        assertEquals(HRSettingsUiState(), viewModel.uiState.value)
+    }
 }

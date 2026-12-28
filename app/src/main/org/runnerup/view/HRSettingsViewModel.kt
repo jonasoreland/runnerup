@@ -48,6 +48,12 @@ class HRSettingsViewModel : ViewModel() {
 
     private var logLines = 0
 
+    /** Forgets the values of an earlier connection. */
+    fun reset() {
+        logLines = 0
+        _uiState.value = HRSettingsUiState()
+    }
+
     /** Shows the newest line first. */
     fun addLog(line: String) {
         logLines++

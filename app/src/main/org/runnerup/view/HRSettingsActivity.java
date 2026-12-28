@@ -172,6 +172,8 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
     super.onCreate(savedInstanceState);
 
     viewModel = new ViewModelProvider(this).get(HRSettingsViewModel.class);
+    // The connection ends with the activity, for example when the phone is rotated
+    viewModel.reset();
     updateMenuOptions();
 
     providers = HRManager.getHRProviderList(this);
