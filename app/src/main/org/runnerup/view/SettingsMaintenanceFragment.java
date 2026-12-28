@@ -13,12 +13,11 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
-import androidx.preference.PreferenceFragmentCompat;
 import org.runnerup.R;
 import org.runnerup.db.DBHelper;
 import org.runnerup.util.ProgressDialogCompat;
 
-public class SettingsMaintenanceFragment extends PreferenceFragmentCompat {
+public class SettingsMaintenanceFragment extends ComposePreferenceFragment {
 
   private static final String TAG = "SettingsMaintenance";
 
