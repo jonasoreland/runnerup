@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -124,13 +124,11 @@ fun HistoryScreen(
                 contentPadding = PaddingValues(bottom = dimensionResource(R.dimen.margin_for_fab)),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
+                items(state.items, key = { it.id }) { item ->
                     key(state.loadCount) {
                         HistoryRow(item, formatter, onClick = { actions.onActivityClick(item.id) })
                     }
-                    if (index < state.items.lastIndex) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
             FloatingActionButton(

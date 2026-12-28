@@ -18,7 +18,12 @@
 package org.runnerup.view
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -86,6 +91,20 @@ private val RunnerUpTypography = Typography(
     ),
 )
 
+// A touched item turns lighter, as in the dark AppCompat theme
+private const val HighlightAlpha = 0.25f
+
+@OptIn(ExperimentalMaterial3Api::class)
+private val RunnerUpRipple = RippleConfiguration(
+    color = Color.White,
+    rippleAlpha = RippleAlpha(
+        draggedAlpha = HighlightAlpha,
+        focusedAlpha = HighlightAlpha,
+        hoveredAlpha = HighlightAlpha / 2,
+        pressedAlpha = HighlightAlpha,
+    ),
+)
+
 private val LocalRunnerUpColors = staticCompositionLocalOf { DarkRunnerUpColors }
 
 object RunnerUpTheme {
@@ -93,6 +112,7 @@ object RunnerUpTheme {
         @Composable get() = LocalRunnerUpColors.current
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RunnerUpTheme(content: @Composable () -> Unit) {
     // Same as the AppCompat theme of the screens that are not in Compose
@@ -115,7 +135,7 @@ fun RunnerUpTheme(content: @Composable () -> Unit) {
         surfaceContainer = Color(0xFF303030),
         surfaceContainerHigh = dialog,
         surfaceContainerHighest = dialog,
-        outlineVariant = Color(0x33FFFFFF),
+        outlineVariant = Color(0x1FFFFFFF),
         error = Color(0xFFAB373A),
         onError = Color.White,
     )
@@ -125,7 +145,12 @@ fun RunnerUpTheme(content: @Composable () -> Unit) {
             colorScheme = colorScheme,
             shapes = RunnerUpShapes,
             typography = RunnerUpTypography,
-            content = content,
-        )
+        ) {
+            CompositionLocalProvider(
+                LocalContentColor provides colorScheme.onBackground,
+                LocalRippleConfiguration provides RunnerUpRipple,
+                content = content,
+            )
+        }
     }
 }
