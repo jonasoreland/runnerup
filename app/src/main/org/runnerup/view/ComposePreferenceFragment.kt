@@ -237,21 +237,29 @@ private fun PreferenceItem(row: PreferenceRow, onClick: () -> Unit) {
             .padding(horizontal = 16.dp)
             .alpha(if (row.enabled) 1f else 0.3f),
     ) {
-        if (row.title.isNotEmpty()) {
+        // Some rows are only an explanation
+        if (row.title.isNotEmpty() || row.summary.isNotEmpty()) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(vertical = 16.dp),
             ) {
-                Text(
-                    text = row.title,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 16.sp,
-                )
+                if (row.title.isNotEmpty()) {
+                    Text(
+                        text = row.title,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 16.sp,
+                    )
+                }
                 if (row.summary.isNotEmpty()) {
                     Text(
                         text = row.summary,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // A disabled row is dimmed as a whole
+                        color = if (row.enabled) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                         maxLines = 10,
                         overflow = TextOverflow.Ellipsis,
                     )

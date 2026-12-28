@@ -18,7 +18,9 @@
 package org.runnerup.view
 
 import android.graphics.Rect
+import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -84,6 +87,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.runnerup.R
@@ -170,11 +174,17 @@ internal fun OverflowMenu(entries: List<MenuEntry>, tint: Color = LocalContentCo
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            offset = DpOffset(0.dp, (-48).dp),
+            offset = DpOffset(8.dp, (-48).dp),
         ) {
             entries.forEach { entry ->
                 DropdownMenuItem(
-                    text = { Text(text = entry.text, fontSize = 16.sp) },
+                    text = {
+                        Text(
+                            text = entry.text,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Normal,
+                        )
+                    },
                     enabled = entry.enabled,
                     trailingIcon = entry.checked?.let { checked ->
                         {
@@ -371,6 +381,31 @@ internal fun NotesField(
         minLines = 4,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = modifier,
+    )
+}
+
+/** The icon of a service in its own size, as Compose does not scale images of other densities. */
+@Composable
+internal fun ServiceIcon(
+    @DrawableRes icon: Int,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val size = remember(context, density, icon) {
+        val drawable = AppCompatResources.getDrawable(context, icon)
+        with(density) {
+            DpSize(
+                (drawable?.intrinsicWidth ?: 0).toDp(),
+                (drawable?.intrinsicHeight ?: 0).toDp(),
+            )
+        }
+    }
+    Image(
+        painter = painterResource(icon),
+        contentDescription = contentDescription,
+        modifier = modifier.size(size),
     )
 }
 

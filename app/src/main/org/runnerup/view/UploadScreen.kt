@@ -19,7 +19,6 @@ package org.runnerup.view
 
 import android.content.Context
 import android.content.res.Resources
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -51,7 +50,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -122,8 +120,8 @@ fun UploadScreen(state: UploadUiState, formatter: Formatter, actions: UploadScre
                     .padding(start = margin, top = margin, end = margin),
             ) {
                 if (state.synchronizerIcon != null) {
-                    Image(
-                        painter = painterResource(state.synchronizerIcon),
+                    ServiceIcon(
+                        icon = state.synchronizerIcon,
                         contentDescription = state.synchronizerName,
                     )
                 } else {

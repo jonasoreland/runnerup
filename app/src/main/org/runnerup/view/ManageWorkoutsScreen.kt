@@ -124,7 +124,6 @@ fun ManageWorkoutsScreen(state: ManageWorkoutsUiState, actions: ManageWorkoutsSc
                             selected = workout == state.selected,
                             onClick = { actions.onSelect(workout) },
                         )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }

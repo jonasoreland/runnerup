@@ -57,6 +57,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.StateFlow
 import org.runnerup.R
 import org.runnerup.common.R as CommonR
@@ -235,6 +236,8 @@ private fun ZoneRow(
             modifier = Modifier
                 .weight(1f)
                 .alignByBaseline()
+                // The space around the line of an EditText
+                .padding(start = 4.dp, end = 4.dp, bottom = 7.dp)
                 .onFocusChanged {
                     if (focused && !it.isFocused) {
                         actions.onLowFinished(index)
@@ -250,7 +253,9 @@ private fun ZoneRow(
             singleLine = true,
             modifier = Modifier
                 .weight(1f)
-                .alignByBaseline(),
+                .alignByBaseline()
+                // The space around the line of an EditText
+                .padding(start = 4.dp, end = 4.dp, bottom = 7.dp),
         )
     }
 }

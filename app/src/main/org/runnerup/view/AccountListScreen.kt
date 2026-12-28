@@ -113,7 +113,8 @@ fun AccountListScreen(state: AccountListUiState, actions: AccountListScreenActio
                 .weight(1f)
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)),
         ) {
-            itemsIndexed(items = state.accounts, key = { _, account -> account.name }) { index, account ->
+            // Without keys, so that the list does not scroll when accounts are added at the top
+            itemsIndexed(items = state.accounts) { index, account ->
                 AccountRow(account, state.startsSection(index), actions)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
@@ -194,7 +195,7 @@ private fun AccountRow(
 private fun AccountIcon(account: AccountItem) {
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(40.dp)) {
         if (account.icon != null) {
-            Image(painter = painterResource(account.icon), contentDescription = null)
+            ServiceIcon(icon = account.icon, contentDescription = null)
         } else if (account.color != null) {
             Box(
                 contentAlignment = Alignment.Center,
