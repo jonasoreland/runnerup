@@ -12,44 +12,33 @@ import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.util.Log;
-import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.EditText;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.view.MenuHost;
-import androidx.core.view.MenuProvider;
 import androidx.preference.Preference;
 import androidx.preference.Preference.OnPreferenceClickListener;
-import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceManager;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import org.runnerup.R;
 import org.runnerup.common.util.Constants;
 import org.runnerup.db.DBHelper;
 import org.runnerup.util.Formatter;
 import org.runnerup.util.HRZones;
-import org.runnerup.widget.SpinnerInterface.OnSetValueListener;
-import org.runnerup.widget.TitleSpinner;
 import org.runnerup.workout.Feedback;
 import org.runnerup.workout.Workout;
 import org.runnerup.workout.WorkoutBuilder;
 import org.runnerup.workout.feedback.RUTextToSpeech;
 
-public class AudioCueSettingsFragment extends PreferenceFragmentCompat {
-  private boolean started = false;
+public class AudioCueSettingsFragment extends ComposePreferenceFragment {
   private String settingsName = null;
   private AudioSchemeListAdapter adapter = null;
   private SQLiteDatabase mDB = null;
-  private MenuItem newSettings;
 
   private String DEFAULT = "Default";
   private static final String PREFS_DIR = "shared_prefs";
@@ -143,75 +132,63 @@ public class AudioCueSettingsFragment extends PreferenceFragmentCompat {
 
   @NonNull
   @Override
-  public View onCreateView(
-      @NonNull LayoutInflater inflater,
-      @Nullable ViewGroup container,
-      @Nullable Bundle savedInstanceState) {
-    // Inflate our custom layout for the audio cue settings (a TitleSpinner above the list of
-    // preferences)
-    View layout = inflater.inflate(R.layout.settings_wrapper, container, false);
-    ViewGroup settingsContainerView = layout.findViewById(R.id.settings_container_view);
-
-    // Add preferences to our container
-    View settingsView = super.onCreateView(inflater, settingsContainerView, savedInstanceState);
-    settingsContainerView.addView(settingsView);
-
-    final boolean createNewItem = true;
-    adapter = new AudioSchemeListAdapter(mDB, inflater, createNewItem);
+  protected View createComposeView() {
+    adapter = new AudioSchemeListAdapter(mDB, getLayoutInflater(), /* createNew= */ true);
     adapter.reload();
-
-    return layout;
-  }
-
-  @Override
-  public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-    super.onViewCreated(view, savedInstanceState);
-    MenuHost menuHost = requireActivity();
-    menuHost.addMenuProvider(
-        new MenuProvider() {
-          @Override
-          public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater menuInflater) {
-            newSettings = menu.add("New settings");
-            MenuItem deleteMenuItem = menu.add("Delete settings");
-            if (settingsName == null) deleteMenuItem.setEnabled(false);
-          }
-
-          @Override
-          public boolean onMenuItemSelected(@NonNull MenuItem item) {
-            if (item == newSettings) {
-              createNewAudioSchemeDialog();
-              return true;
-            }
-            new AlertDialog.Builder(requireContext())
-                .setMessage(org.runnerup.common.R.string.Delete_audio_cue)
-                .setPositiveButton(
-                    org.runnerup.common.R.string.Yes,
-                    (dialog, which) -> {
-                      dialog.dismiss();
-                      deleteAudioScheme();
-                    })
-                .setNegativeButton(
-                    org.runnerup.common.R.string.No, (dialog, which) -> dialog.dismiss())
-                .show();
-            return true;
-          }
-        },
-        getViewLifecycleOwner());
-
-    {
-      TitleSpinner spinner = view.findViewById(R.id.settings_spinner);
-      spinner.setVisibility(View.VISIBLE);
-      spinner.setAdapter(adapter);
-
-      if (settingsName == null) {
-        spinner.setValue(0);
-      } else {
-        int idx = adapter.find(settingsName);
-        spinner.setValue(idx);
-      }
-      spinner.setOnSetValueListener(onSetValueListener);
+    List<String> schemes = new ArrayList<>();
+    for (int i = 0; i < adapter.getCount(); i++) {
+      schemes.add(adapter.getItem(i).toString());
     }
+
+    return new AudioCueComposeHost(
+            requireContext(),
+            schemes,
+            settingsName == null ? 0 : adapter.find(settingsName),
+            getRows(),
+            screenActions)
+        .getComposeView();
   }
+
+  private final AudioCueScreenActions screenActions =
+      new AudioCueScreenActions() {
+        @Override
+        public void onSchemeSelected(int index) {
+          if (index == 0) {
+            switchTo(null);
+          } else if (index == adapter.getCount() - 1) {
+            createNewAudioSchemeDialog();
+          } else {
+            String name = adapter.getItem(index).toString();
+            updateSortOrder(name);
+            switchTo(name);
+          }
+        }
+
+        @Override
+        public void onNewScheme() {
+          createNewAudioSchemeDialog();
+        }
+
+        @Override
+        public void onDeleteScheme() {
+          new AlertDialog.Builder(requireContext())
+              .setMessage(org.runnerup.common.R.string.Delete_audio_cue)
+              .setPositiveButton(
+                  org.runnerup.common.R.string.Yes,
+                  (dialog, which) -> {
+                    dialog.dismiss();
+                    deleteAudioScheme();
+                  })
+              .setNegativeButton(
+                  org.runnerup.common.R.string.No, (dialog, which) -> dialog.dismiss())
+              .show();
+        }
+
+        @Override
+        public void onPreferenceClick(int index) {
+          onRowClick(index);
+        }
+      };
 
   private void removePrefs(int[] remove) {
     Resources res = getResources();
@@ -280,41 +257,7 @@ public class AudioCueSettingsFragment extends PreferenceFragmentCompat {
         new Object[] {name});
   }
 
-  private final OnSetValueListener onSetValueListener =
-      new OnSetValueListener() {
-
-        @Override
-        public String preSetValue(String newValue) throws IllegalArgumentException {
-          return newValue;
-        }
-
-        @Override
-        public int preSetValue(int newValueId) throws IllegalArgumentException {
-          String newValue = (String) adapter.getItem(newValueId);
-          PreferenceManager prefMgr = getPreferenceManager();
-          if (newValue.contentEquals(DEFAULT)) {
-            prefMgr.getSharedPreferences().edit().apply();
-            switchTo(null);
-          } else if (newValue.contentEquals(
-              getString(org.runnerup.common.R.string.New_audio_scheme))) {
-            createNewAudioSchemeDialog();
-          } else {
-            prefMgr.getSharedPreferences().edit().apply();
-            updateSortOrder(newValue);
-            switchTo(newValue);
-          }
-          throw new IllegalArgumentException();
-        }
-      };
-
   private void switchTo(String name) {
-
-    if (!started) {
-      // TODO investigate "spurious" onItemSelected during start
-      started = true;
-      return;
-    }
-
     if (name == null && settingsName == null) {
       return;
     }

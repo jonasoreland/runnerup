@@ -124,7 +124,7 @@
 
         <activity
             android:name=".view.AudioCueSettingsActivity"
-            android:theme="@style/AppTheme" />
+            android:theme="@style/AppTheme.NoActionBar" />
 
         <activity
             android:name=".view.DetailActivity"
