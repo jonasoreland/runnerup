@@ -41,6 +41,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -147,6 +149,8 @@ internal fun RunnerUpAppBar(
 internal class MenuEntry(
     val text: String,
     val enabled: Boolean = true,
+    /** Null if the entry has no check box. */
+    val checked: Boolean? = null,
     val onClick: () -> Unit,
 )
 
@@ -172,6 +176,17 @@ internal fun OverflowMenu(entries: List<MenuEntry>, tint: Color = LocalContentCo
                 DropdownMenuItem(
                     text = { Text(text = entry.text, fontSize = 16.sp) },
                     enabled = entry.enabled,
+                    trailingIcon = entry.checked?.let { checked ->
+                        {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = null,
+                                colors = CheckboxDefaults.colors(
+                                    checkmarkColor = MaterialTheme.colorScheme.surfaceContainer,
+                                ),
+                            )
+                        }
+                    },
                     onClick = {
                         expanded = false
                         entry.onClick()

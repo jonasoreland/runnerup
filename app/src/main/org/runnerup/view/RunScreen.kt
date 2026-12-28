@@ -103,7 +103,7 @@ class RunComposeHost(
     }
 }
 
-private val CardShape = RoundedCornerShape(7.dp)
+internal val CardShape = RoundedCornerShape(7.dp)
 private val ButtonShape = RoundedCornerShape(5.dp)
 
 @Composable
