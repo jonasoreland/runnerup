@@ -18,46 +18,76 @@
 package org.runnerup.view;
 
 import android.content.ContentValues;
-import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
+import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
-import android.widget.EditText;
+import android.widget.DatePicker;
+import android.widget.LinearLayout;
+import android.widget.TimePicker;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
-import java.text.DateFormat;
-import java.text.ParseException;
+import androidx.lifecycle.ViewModelProvider;
+import java.util.Arrays;
 import java.util.Calendar;
-import java.util.Date;
-import org.runnerup.R;
 import org.runnerup.common.util.Constants.DB;
 import org.runnerup.db.DBHelper;
 import org.runnerup.util.Formatter;
-import org.runnerup.util.SafeParse;
-import org.runnerup.util.ViewUtil;
-import org.runnerup.widget.SpinnerInterface.OnSetValueListener;
-import org.runnerup.widget.TitleSpinner;
 import org.runnerup.workout.Sport;
 
 public class ManualActivity extends AppCompatActivity {
 
-  TitleSpinner manualSport = null;
-  TitleSpinner manualDate = null;
-  TitleSpinner manualTime = null;
-  TitleSpinner manualDistance = null;
-  TitleSpinner manualDuration = null;
-  TitleSpinner manualPace = null;
-  EditText manualNotes = null;
+  private SQLiteDatabase mDB = null;
+  private ManualViewModel viewModel = null;
 
-  SQLiteDatabase mDB = null;
+  private final ManualScreenActions screenActions =
+      new ManualScreenActions() {
+        @Override
+        public void onNavigateUp() {
+          // Same as the up button of an action bar
+          onSupportNavigateUp();
+        }
 
-  Formatter formatter = null;
+        @Override
+        public void onSave() {
+          saveEntry();
+        }
+
+        @Override
+        public void onSportSelected(int sport) {
+          viewModel.setSport(sport);
+        }
+
+        @Override
+        public void onDateClick() {
+          showDatePicker();
+        }
+
+        @Override
+        public void onTimeClick() {
+          showTimePicker();
+        }
+
+        @Override
+        public void onDurationChanged(long seconds) {
+          viewModel.setDuration(seconds);
+        }
+
+        @Override
+        public void onDistanceChanged(long meters) {
+          viewModel.setDistance(meters);
+        }
+
+        @Override
+        public void onNotesChanged(@NonNull String notes) {
+          viewModel.setNotes(notes);
+        }
+      };
 
   /** Called when the activity is first created. */
   @Override
@@ -69,40 +99,13 @@ public class ManualActivity extends AppCompatActivity {
     super.onCreate(savedInstanceState);
 
     mDB = DBHelper.getWritableDatabase(this);
-    formatter = new Formatter(this);
 
-    setContentView(R.layout.manual);
+    viewModel = new ViewModelProvider(this).get(ManualViewModel.class);
+    viewModel.setSports(Arrays.asList(Sport.getStringArray(getResources())));
 
-    manualSport = findViewById(R.id.manual_sport);
-    manualDate = findViewById(R.id.manual_date);
-    manualTime = findViewById(R.id.manual_time);
-    manualDistance = findViewById(R.id.manual_distance);
-    manualDistance.setOnSetValueListener(onSetManualDistance);
-    manualDuration = findViewById(R.id.manual_duration);
-    manualDuration.setOnSetValueListener(onSetManualDuration);
-    manualPace = findViewById(R.id.manual_pace);
-    manualPace.setVisibility(View.GONE);
-    manualNotes = findViewById(R.id.manual_notes);
-
-    ViewUtil.Insets(findViewById(R.id.tab_manual), true);
-
-    manualSport.setArrayEntries(Sport.getStringArray(getResources()));
-  }
-
-  @Override
-  public boolean onCreateOptionsMenu(Menu menu) {
-    MenuInflater inflater = getMenuInflater();
-    inflater.inflate(R.menu.manual_menu, menu);
-    return true;
-  }
-
-  @Override
-  public boolean onOptionsItemSelected(MenuItem item) {
-    if (item.getItemId() == R.id.menu_save) {
-      saveEntry();
-      return true;
-    }
-    return super.onOptionsItemSelected(item);
+    setContentView(
+        new ManualComposeHost(this, viewModel.getUiState(), new Formatter(this), screenActions)
+            .getComposeView());
   }
 
   @Override
@@ -111,122 +114,68 @@ public class ManualActivity extends AppCompatActivity {
     super.onDestroy();
   }
 
-  @Override
-  public void onActivityResult(
-      int requestCode, int resultCode, Intent data) { // todo is this log needed?
-    super.onActivityResult(requestCode, resultCode, data);
-    if (data != null) {
-      if (data.getStringExtra("url") != null)
-        Log.d(
-            getClass().getName(), "data.getStringExtra(\"url\") => " + data.getStringExtra("url"));
-      if (data.getStringExtra("ex") != null)
-        Log.d(getClass().getName(), "data.getStringExtra(\"ex\") => " + data.getStringExtra("ex"));
-      if (data.getStringExtra("obj") != null)
-        Log.d(
-            getClass().getName(), "data.getStringExtra(\"obj\") => " + data.getStringExtra("obj"));
-    }
+  private void showDatePicker() {
+    Calendar start = getStart();
+    DatePicker picker = new DatePicker(this);
+    picker.updateDate(
+        start.get(Calendar.YEAR), start.get(Calendar.MONTH), start.get(Calendar.DAY_OF_MONTH));
+    showPicker(
+        org.runnerup.common.R.string.Date,
+        picker,
+        () -> viewModel.setDate(picker.getYear(), picker.getMonth(), picker.getDayOfMonth()));
   }
 
-  void setManualPace(String distance, String duration) {
-    Log.d(getClass().getName(), "distance: >" + distance + "< duration: >" + duration + "<");
-    double dist = SafeParse.parseDouble(distance, 0); // convert to meters
-    long seconds = SafeParse.parseSeconds(duration, 0);
-    if (seconds == 0) {
-      manualPace.setVisibility(View.GONE);
-      return;
-    }
-    manualPace.setValue(
-        formatter.formatVelocityByPreferredUnit(Formatter.Format.TXT_SHORT, dist / seconds));
-    manualPace.setVisibility(View.VISIBLE);
+  private void showTimePicker() {
+    Calendar start = getStart();
+    TimePicker picker = new TimePicker(this);
+    picker.setIs24HourView(true);
+    picker.setHour(start.get(Calendar.HOUR_OF_DAY));
+    picker.setMinute(start.get(Calendar.MINUTE));
+    showPicker(
+        org.runnerup.common.R.string.Start_hour,
+        picker,
+        () -> viewModel.setTime(picker.getHour(), picker.getMinute()));
   }
 
-  final OnSetValueListener onSetManualDistance =
-      new OnSetValueListener() {
+  private Calendar getStart() {
+    Calendar start = Calendar.getInstance();
+    start.setTimeInMillis(viewModel.getUiState().getValue().getStartTimeMillis());
+    return start;
+  }
 
-        @Override
-        public String preSetValue(String newValue) throws IllegalArgumentException {
-          setManualPace(newValue, manualDuration.getValue().toString());
-          return newValue;
-        }
+  private void showPicker(@StringRes int title, View picker, Runnable onOk) {
+    LinearLayout layout = new LinearLayout(this);
+    layout.setGravity(Gravity.CENTER);
+    layout.addView(picker);
 
-        @Override
-        public int preSetValue(int newValue) throws IllegalArgumentException {
-          return newValue;
-        }
-      };
+    new AlertDialog.Builder(this)
+        .setTitle(title)
+        .setView(layout)
+        .setPositiveButton(org.runnerup.common.R.string.OK, (dialog, which) -> onOk.run())
+        .setNegativeButton(org.runnerup.common.R.string.Cancel, null)
+        .show();
+  }
 
-  final OnSetValueListener onSetManualDuration =
-      new OnSetValueListener() {
+  private void saveEntry() {
+    ManualUiState state = viewModel.getUiState().getValue();
+    String notes = state.getNotes().trim();
 
-        @Override
-        public String preSetValue(String newValue) throws IllegalArgumentException {
-          setManualPace(manualDistance.getValue().toString(), newValue);
-          return newValue;
-        }
-
-        @Override
-        public int preSetValue(int newValue) throws IllegalArgumentException {
-          return newValue;
-        }
-      };
-
-  final void saveEntry() {
     ContentValues save = new ContentValues();
-    int sport = manualSport.getValueInt();
-    CharSequence date = manualDate.getValue();
-    CharSequence time = manualTime.getValue();
-    CharSequence distance = manualDistance.getValue();
-    CharSequence duration = manualDuration.getValue();
-    String notes = manualNotes.getText().toString().trim();
-    long start_time = 0;
-
-    if (notes.length() > 0) {
+    if (!notes.isEmpty()) {
       save.put(DB.ACTIVITY.COMMENT, notes);
     }
-    double dist = 0;
-    if (distance.length() > 0) {
-      dist = SafeParse.parseDouble(distance.toString(), 0.0); // convert to
-      // meters
-      save.put(DB.ACTIVITY.DISTANCE, dist);
-    }
-    long secs = 0;
-    if (duration.length() > 0) {
-      secs = SafeParse.parseSeconds(duration.toString(), 0);
-      save.put(DB.ACTIVITY.TIME, secs);
-    }
-    if (date.length() > 0 && time.length() > 0) { // todo deal with parse exceptions
-      DateFormat dfd = android.text.format.DateFormat.getDateFormat(ManualActivity.this);
-      DateFormat dft = android.text.format.DateFormat.getTimeFormat(ManualActivity.this);
-      try {
-        Date d = dfd.parse(date.toString());
-        Date t = dft.parse(time.toString());
-        Calendar cd = Calendar.getInstance();
-        Calendar ct = Calendar.getInstance();
-        cd.setTime(d);
-        ct.setTime(t);
-        // We parsed day and time separately and now need to copy the time from t to d
-        // while making sure that the time zone of d keeps being used, thus we copy the
-        // individual time fields. It is not unusual that t uses a different time zone
-        // than d, e.g., during daylight savings time.
-        cd.set(Calendar.HOUR_OF_DAY, ct.get(Calendar.HOUR_OF_DAY));
-        cd.set(Calendar.MINUTE, ct.get(Calendar.MINUTE));
-        cd.set(Calendar.SECOND, ct.get(Calendar.SECOND));
-        cd.set(Calendar.MILLISECOND, ct.get(Calendar.MILLISECOND));
-        start_time = cd.getTime().getTime() / 1000;
-      } catch (ParseException e) {
-      }
-    }
-    save.put(DB.ACTIVITY.START_TIME, start_time);
-
-    save.put(DB.ACTIVITY.SPORT, sport);
+    save.put(DB.ACTIVITY.DISTANCE, (double) state.getDistanceMeters());
+    save.put(DB.ACTIVITY.TIME, state.getDurationSeconds());
+    save.put(DB.ACTIVITY.START_TIME, state.getStartTimeMillis() / 1000);
+    save.put(DB.ACTIVITY.SPORT, state.getSport());
     long id = mDB.insert(DB.ACTIVITY.TABLE, null, save);
 
     ContentValues lap = new ContentValues();
     lap.put(DB.LAP.ACTIVITY, id);
     lap.put(DB.LAP.LAP, 0);
     lap.put(DB.LAP.INTENSITY, DB.INTENSITY.ACTIVE);
-    lap.put(DB.LAP.TIME, secs);
-    lap.put(DB.LAP.DISTANCE, dist);
+    lap.put(DB.LAP.TIME, state.getDurationSeconds());
+    lap.put(DB.LAP.DISTANCE, (double) state.getDistanceMeters());
     mDB.insert(DB.LAP.TABLE, null, lap);
 
     finish();

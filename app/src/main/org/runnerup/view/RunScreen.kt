@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -388,18 +389,23 @@ internal fun GradientButton(
     modifier: Modifier = Modifier,
     @DrawableRes iconRes: Int? = null,
     fontSize: TextUnit = 20.sp,
+    enabled: Boolean = true,
 ) {
     Box(
         modifier = modifier
             .padding(3.dp)
             .heightIn(min = 48.dp)
             .clip(ButtonShape)
-            .background(brush)
-            .clickable(onClick = onClick),
+            .background(if (enabled) brush else RunnerUpTheme.colors.disabledButton)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     ) {
         Text(
             text = text.allCaps(),
-            color = RunnerUpTheme.colors.onRunBackground,
+            color = if (enabled) {
+                RunnerUpTheme.colors.onRunBackground
+            } else {
+                RunnerUpTheme.colors.onDisabledButton
+            },
             fontSize = fontSize,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,

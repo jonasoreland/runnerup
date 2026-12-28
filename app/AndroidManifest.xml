@@ -141,7 +141,7 @@
             android:name=".view.ManualActivity"
             android:label="@string/Manual_activity_title"
             android:parentActivityName=".view.MainLayout"
-            android:theme="@style/AppTheme">
+            android:theme="@style/AppTheme.NoActionBar">
             <!-- Parent activity meta-data to support 4.0 and lower -->
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"

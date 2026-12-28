@@ -829,7 +829,7 @@ internal fun SingleChoiceDialog(
 }
 
 @Composable
-private fun DurationPickerDialog(
+internal fun DurationPickerDialog(
     title: String?,
     initialValue: String,
     onDismiss: () -> Unit,

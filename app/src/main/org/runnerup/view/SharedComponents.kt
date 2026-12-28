@@ -19,43 +19,108 @@ package org.runnerup.view
 
 import android.graphics.Rect
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.runnerup.R
+import org.runnerup.common.R as CommonR
+
+private val PlainButtonShape = RoundedCornerShape(2.dp)
 
 /** Upper case in the language of the app, as Android views show the text of buttons and tabs. */
 @Composable
 internal fun String.allCaps(): String = uppercase(LocalConfiguration.current.locales[0])
+
+/** The app bar of a screen, with the look of the action bar of the AppCompat theme. */
+@Composable
+internal fun RunnerUpAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    onNavigateUp: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    Surface(
+        color = RunnerUpTheme.colors.appBar,
+        contentColor = RunnerUpTheme.colors.onAppBar,
+        shadowElevation = 4.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.heightIn(min = 56.dp),
+        ) {
+            if (onNavigateUp != null) {
+                IconButton(onClick = onNavigateUp, modifier = Modifier.padding(start = 4.dp)) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back_white_24dp),
+                        contentDescription = stringResource(CommonR.string.Navigate_back),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Text(
+                text = title,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = if (onNavigateUp != null) 20.dp else 16.dp, end = 16.dp),
+            )
+            actions()
+        }
+    }
+}
 
 @Composable
 internal fun RunnerUpTabRow(
@@ -175,6 +240,78 @@ internal fun DialogButton(text: String, onClick: () -> Unit) {
             text = text.allCaps(),
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+/** A grey button, with the look of a Button without a style. */
+@Composable
+internal fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 4.dp, vertical = 6.dp)
+            .shadow(2.dp, PlainButtonShape)
+            .background(RunnerUpTheme.colors.plainButton, PlainButtonShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 8.dp),
+    ) {
+        Text(
+            text = text.allCaps(),
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NotesField(
+    notes: String,
+    hint: String,
+    onNotesChanged: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    editable: Boolean = true,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val colors = TextFieldDefaults.colors(
+        focusedContainerColor = Color.Transparent,
+        unfocusedContainerColor = Color.Transparent,
+    )
+    BasicTextField(
+        value = notes,
+        onValueChange = onNotesChanged,
+        readOnly = !editable,
+        textStyle = LocalTextStyle.current.copy(
+            color = MaterialTheme.colorScheme.onSurface,
+            fontSize = 18.sp,
+        ),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        minLines = 4,
+        interactionSource = interactionSource,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
+        modifier = modifier,
+    ) { innerTextField ->
+        TextFieldDefaults.DecorationBox(
+            value = notes,
+            innerTextField = innerTextField,
+            enabled = true,
+            singleLine = false,
+            visualTransformation = VisualTransformation.None,
+            interactionSource = interactionSource,
+            placeholder = {
+                Text(
+                    text = hint,
+                    fontSize = 18.sp,
+                )
+            },
+            colors = colors,
+            // The padding of an EditText
+            contentPadding = PaddingValues(start = 4.dp, top = 10.dp, end = 4.dp, bottom = 11.dp),
         )
     }
 }

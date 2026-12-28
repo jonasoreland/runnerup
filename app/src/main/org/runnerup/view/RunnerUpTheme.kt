@@ -56,6 +56,9 @@ data class RunnerUpColors(
     val resumeButton: Brush,
     val stopButton: Brush,
     val lockedButton: Brush,
+    val disabledButton: Brush,
+    val onDisabledButton: Color,
+    val plainButton: Color,
 )
 
 private val DarkRunnerUpColors = RunnerUpColors(
@@ -74,6 +77,9 @@ private val DarkRunnerUpColors = RunnerUpColors(
     resumeButton = Brush.verticalGradient(listOf(Color(0xFF7FB883), Color(0xFF1B5934))),
     stopButton = Brush.verticalGradient(listOf(Color(0xFFAB5671), Color(0xFFAB373A))),
     lockedButton = Brush.verticalGradient(listOf(Color(0xFF555555), Color(0xFF222222))),
+    disabledButton = Brush.verticalGradient(listOf(Color(0xFF777777), Color(0xFF171717))),
+    onDisabledButton = Color(0xFF9D9FA2),
+    plainButton = Color(0xFF5A595B),
 )
 
 // The sizes of menus and dialogs, in that order
