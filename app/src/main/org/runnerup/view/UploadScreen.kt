@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -101,68 +103,77 @@ fun UploadScreen(state: UploadUiState, formatter: Formatter, actions: UploadScre
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.systemBars),
+            .background(MaterialTheme.colorScheme.background),
     ) {
         RunnerUpAppBar(title = stringResource(CommonR.string.app_name))
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = margin, top = margin, end = margin),
-        ) {
-            if (state.synchronizerIcon != null) {
-                Image(
-                    painter = painterResource(state.synchronizerIcon),
-                    contentDescription = state.synchronizerName,
-                )
-            } else {
-                Text(
-                    text = state.synchronizerName,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 18.sp,
-                )
-            }
-        }
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .padding(margin),
+                .windowInsetsPadding(
+                    WindowInsets.systemBars.only(
+                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                    ),
+                ),
         ) {
-            itemsIndexed(state.items) { index, item ->
-                UploadRow(
-                    item = item,
-                    formatter = formatter,
-                    onClick = if (state.download || item.id == null) {
-                        null
-                    } else {
-                        { actions.onActivityClick(item.id) }
-                    },
-                    onCheckedChange = { actions.onActivityChecked(index, it) },
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = margin, top = margin, end = margin),
+            ) {
+                if (state.synchronizerIcon != null) {
+                    Image(
+                        painter = painterResource(state.synchronizerIcon),
+                        contentDescription = state.synchronizerName,
+                    )
+                } else {
+                    Text(
+                        text = state.synchronizerName,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 18.sp,
+                    )
+                }
             }
-        }
-        Row {
-            PlainButton(
-                text = stringResource(CommonR.string.Select_all),
-                onClick = actions::onSelectAll,
-                modifier = Modifier.weight(1f),
+            LazyColumn(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(margin),
+            ) {
+                itemsIndexed(state.items) { index, item ->
+                    UploadRow(
+                        item = item,
+                        formatter = formatter,
+                        onClick = if (state.download || item.id == null) {
+                            null
+                        } else {
+                            { actions.onActivityClick(item.id) }
+                        },
+                        onCheckedChange = { actions.onActivityChecked(index, it) },
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
+            }
+            Row {
+                PlainButton(
+                    text = stringResource(CommonR.string.Select_all),
+                    onClick = actions::onSelectAll,
+                    modifier = Modifier.weight(1f),
+                )
+                PlainButton(
+                    text = stringResource(CommonR.string.Clear_all),
+                    onClick = actions::onClearAll,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            GradientButton(
+                text = if (state.syncCount > 0) "$syncText (${state.syncCount})" else syncText,
+                brush = RunnerUpTheme.colors.actionButton,
+                onClick = actions::onSync,
+                enabled = state.syncCount > 0,
+                modifier = Modifier.fillMaxWidth(),
             )
-            PlainButton(
-                text = stringResource(CommonR.string.Clear_all),
-                onClick = actions::onClearAll,
-                modifier = Modifier.weight(1f),
-            )
         }
-        GradientButton(
-            text = if (state.syncCount > 0) "$syncText (${state.syncCount})" else syncText,
-            brush = RunnerUpTheme.colors.actionButton,
-            onClick = actions::onSync,
-            enabled = state.syncCount > 0,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 

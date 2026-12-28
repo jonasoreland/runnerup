@@ -25,11 +25,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -112,8 +114,7 @@ fun ManualScreen(state: ManualUiState, formatter: Formatter, actions: ManualScre
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime)),
+            .background(MaterialTheme.colorScheme.background),
     ) {
         RunnerUpAppBar(
             title = stringResource(CommonR.string.Manual_activity_title),
@@ -128,14 +129,21 @@ fun ManualScreen(state: ManualUiState, formatter: Formatter, actions: ManualScre
                 )
             }
         }
-        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(1f)
+                .windowInsetsPadding(
+                    WindowInsets.systemBars.union(WindowInsets.ime)
+                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                ),
+        ) {
             // The notes fill the rest of the screen, and the screen scrolls if it is too small
             Column(
                 modifier = Modifier
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
                     .height(IntrinsicSize.Max)
-                    .padding(margin),
+                    .padding(start = margin, end = margin, bottom = margin),
             ) {
                 SettingRow(
                     label = stringResource(CommonR.string.Sport),

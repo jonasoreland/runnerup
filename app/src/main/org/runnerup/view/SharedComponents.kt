@@ -27,16 +27,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryTabRow
@@ -49,7 +58,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -69,6 +80,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.runnerup.R
@@ -80,7 +92,11 @@ private val PlainButtonShape = RoundedCornerShape(2.dp)
 @Composable
 internal fun String.allCaps(): String = uppercase(LocalConfiguration.current.locales[0])
 
-/** The app bar of a screen, with the look of the action bar of the AppCompat theme. */
+/**
+ * The app bar of a screen, with the look of the action bar of the AppCompat theme.
+ *
+ * It also fills the space behind the status bar.
+ */
 @Composable
 internal fun RunnerUpAppBar(
     title: String,
@@ -96,14 +112,19 @@ internal fun RunnerUpAppBar(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.heightIn(min = 56.dp),
+            modifier = Modifier
+                .windowInsetsPadding(
+                    WindowInsets.systemBars.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    ),
+                )
+                .heightIn(min = 56.dp),
         ) {
             if (onNavigateUp != null) {
                 IconButton(onClick = onNavigateUp, modifier = Modifier.padding(start = 4.dp)) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arrow_back_white_24dp),
                         contentDescription = stringResource(CommonR.string.Navigate_back),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -118,6 +139,44 @@ internal fun RunnerUpAppBar(
                     .padding(start = if (onNavigateUp != null) 20.dp else 16.dp, end = 16.dp),
             )
             actions()
+        }
+    }
+}
+
+internal class MenuEntry(
+    val text: String,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+)
+
+/** The three-dot menu at the end of an app bar. */
+@Composable
+internal fun OverflowMenu(entries: List<MenuEntry>, tint: Color = LocalContentColor.current) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.width(40.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more_vert_white_24dp),
+                contentDescription = stringResource(CommonR.string.More_options),
+                tint = tint,
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            offset = DpOffset(0.dp, (-48).dp),
+        ) {
+            entries.forEach { entry ->
+                DropdownMenuItem(
+                    text = { Text(text = entry.text, fontSize = 16.sp) },
+                    enabled = entry.enabled,
+                    onClick = {
+                        expanded = false
+                        entry.onClick()
+                    },
+                )
+            }
         }
     }
 }

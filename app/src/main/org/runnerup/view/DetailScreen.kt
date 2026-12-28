@@ -48,8 +48,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,7 +76,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -146,8 +143,6 @@ fun DetailScreen(
 
 @Composable
 private fun DetailAppBar(state: DetailUiState, actions: DetailScreenActions) {
-    var menuExpanded by remember { mutableStateOf(false) }
-
     Surface(
         color = RunnerUpTheme.colors.appBar,
         contentColor = RunnerUpTheme.colors.onAppBar,
@@ -179,39 +174,16 @@ private fun DetailAppBar(state: DetailUiState, actions: DetailScreenActions) {
                         .weight(1f)
                         .padding(start = 20.dp),
                 )
-                Box {
-                    IconButton(
-                        onClick = { menuExpanded = true },
-                        modifier = Modifier.width(40.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_more_vert_white_24dp),
-                            contentDescription = stringResource(CommonR.string.More_options),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                        offset = DpOffset(0.dp, (-48).dp),
-                    ) {
-                        listOf(
-                            CommonR.string.Share_activity to actions::onShare,
-                            CommonR.string.Edit_activity to actions::onEdit,
-                            CommonR.string.Recompute_activity to actions::onRecompute,
-                            CommonR.string.path_simplification_menu to actions::onSimplify,
-                            CommonR.string.Delete_activity to actions::onDelete,
-                        ).forEach { (label, onClick) ->
-                            DropdownMenuItem(
-                                text = { Text(text = stringResource(label), fontSize = 16.sp) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onClick()
-                                },
-                            )
-                        }
-                    }
-                }
+                OverflowMenu(
+                    listOf(
+                        CommonR.string.Share_activity to actions::onShare,
+                        CommonR.string.Edit_activity to actions::onEdit,
+                        CommonR.string.Recompute_activity to actions::onRecompute,
+                        CommonR.string.path_simplification_menu to actions::onSimplify,
+                        CommonR.string.Delete_activity to actions::onDelete,
+                    ).map { (label, onClick) -> MenuEntry(stringResource(label), onClick = onClick) },
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             Row(
