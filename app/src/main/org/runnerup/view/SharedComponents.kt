@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
@@ -267,7 +268,8 @@ internal fun SpinnerRow(
     val background = remember(context) {
         AppCompatResources.getDrawable(context, R.drawable.title_spinner)?.mutate()
     }
-    // The drawable has an arrow at the end, and its padding keeps the value clear of it
+    // The drawable has an arrow at the right, also in right-to-left languages, and its padding
+    // keeps the content clear of it
     val padding = remember(background) { Rect().also { background?.getPadding(it) } }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -295,9 +297,9 @@ internal fun SpinnerRow(
                 enabled = enabled,
                 onClick = onClick,
             )
-            .padding(
-                start = with(density) { padding.left.toDp() },
-                end = with(density) { padding.right.toDp() },
+            .absolutePadding(
+                left = with(density) { padding.left.toDp() },
+                right = with(density) { padding.right.toDp() },
             )
             .padding(vertical = 12.dp),
         content = content,
