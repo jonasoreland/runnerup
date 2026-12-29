@@ -18,6 +18,8 @@
 package org.runnerup.view
 
 import android.graphics.Rect
+import android.os.Build
+import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.Image
@@ -75,6 +77,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -459,5 +462,16 @@ internal fun UnderlinedTextField(
             // The padding of an EditText
             contentPadding = PaddingValues(start = 4.dp, top = 10.dp, end = 4.dp, bottom = 11.dp),
         )
+    }
+}
+
+/**
+ * Before Android 9, a new window focuses its first text field, which opens the keyboard.
+ * Lets this view take that focus instead.
+ */
+internal fun ComposeView.keepKeyboardClosedAtStart() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+        isFocusableInTouchMode = true
+        descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
     }
 }

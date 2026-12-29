@@ -71,6 +71,7 @@ class AccountComposeHost(
     actions: AccountScreenActions,
 ) {
     val composeView: ComposeView = ComposeView(context).apply {
+        keepKeyboardClosedAtStart()
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
             val uiState by state.collectAsState()
