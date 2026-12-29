@@ -66,6 +66,7 @@ data class DetailUiState(
     val selectedTab: DetailTab = DetailTab.NOTES,
     val laps: List<LapRowState> = emptyList(),
     val uploads: List<UploadRowState> = emptyList(),
+    val showHrZones: Boolean = false,
 ) {
     val showManualDistance: Boolean
         get() = edit && Sport.hasManualDistance(sport)

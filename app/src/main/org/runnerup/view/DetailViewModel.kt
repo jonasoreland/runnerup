@@ -126,6 +126,10 @@ class DetailViewModel : ViewModel() {
         _uiState.update { it.copy(laps = rows) }
     }
 
+    fun setShowHrZones(show: Boolean) {
+        _uiState.update { it.copy(showHrZones = show) }
+    }
+
     fun setUploads(uploads: List<UploadRowState>) {
         _uiState.update { it.copy(uploads = uploads) }
     }

@@ -24,7 +24,6 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -47,7 +46,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import org.runnerup.BuildConfig;
-import org.runnerup.R;
 import org.runnerup.common.util.Constants;
 import org.runnerup.content.ActivityProvider;
 import org.runnerup.db.ActivityCleaner;
@@ -144,8 +142,7 @@ public class DetailActivity extends AppCompatActivity implements Constants {
 
     LinearLayout graphView = new LinearLayout(this);
     graphView.setOrientation(LinearLayout.VERTICAL);
-    LinearLayout hrZonesView = (LinearLayout) View.inflate(this, R.layout.detail_hrzones, null);
-    hrZonesView.setBackgroundColor(Color.BLACK);
+    HRZonesBar hrZonesView = new HRZonesBar(this);
 
     viewModel = new ViewModelProvider(this).get(DetailViewModel.class);
     viewModel.setup(
@@ -164,7 +161,14 @@ public class DetailActivity extends AppCompatActivity implements Constants {
 
     graphWrapper =
         new GraphWrapper(
-            this, graphView, hrZonesView, formatter, mDB, mID, !Sport.isWithoutGps(getSport()));
+            this,
+            graphView,
+            hrZonesView,
+            viewModel::setShowHrZones,
+            formatter,
+            mDB,
+            mID,
+            !Sport.isWithoutGps(getSport()));
 
     setContentView(
         new DetailComposeHost(
