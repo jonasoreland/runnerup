@@ -5,10 +5,20 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.TimeZone;
 import org.junit.Test;
 import org.runnerup.workout.Sport;
 
 public class EndurainSynchronizerTest {
+
+  private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
+
+  // 2026-12-10T00:00:00Z
+  private static final long MIDNIGHT_UTC = 1796860800L;
+
+  private static long atHour(int hour) {
+    return MIDNIGHT_UTC + hour * 3600L;
+  }
 
   @Test
   public void normalizeUrlAddsHttpsWithoutScheme() {
@@ -59,5 +69,51 @@ public class EndurainSynchronizerTest {
     assertFalse(EndurainSynchronizer.isFinished("queued"));
     assertFalse(EndurainSynchronizer.isFinished("running"));
     assertFalse(EndurainSynchronizer.isFinished(""));
+  }
+
+  @Test
+  public void timeOfDayBoundaries() {
+    assertEquals("Night", EndurainSynchronizer.timeOfDay(4));
+    assertEquals("Morning", EndurainSynchronizer.timeOfDay(5));
+    assertEquals("Morning", EndurainSynchronizer.timeOfDay(11));
+    assertEquals("Afternoon", EndurainSynchronizer.timeOfDay(12));
+    assertEquals("Afternoon", EndurainSynchronizer.timeOfDay(16));
+    assertEquals("Evening", EndurainSynchronizer.timeOfDay(17));
+    assertEquals("Evening", EndurainSynchronizer.timeOfDay(20));
+    assertEquals("Night", EndurainSynchronizer.timeOfDay(21));
+    assertEquals("Night", EndurainSynchronizer.timeOfDay(0));
+  }
+
+  @Test
+  public void activityNameSportsAndFallback() {
+    assertEquals("Morning Run", EndurainSynchronizer.activityName(Sport.RUNNING, atHour(7), UTC));
+    assertEquals(
+        "Evening Treadmill Run",
+        EndurainSynchronizer.activityName(Sport.TREADMILL, atHour(19), UTC));
+    assertEquals(
+        "Afternoon Ride", EndurainSynchronizer.activityName(Sport.BIKING, atHour(14), UTC));
+    assertEquals(
+        "Night Indoor Ride",
+        EndurainSynchronizer.activityName(Sport.STATIONARY_BIKE, atHour(22), UTC));
+    assertEquals("Morning Walk", EndurainSynchronizer.activityName(Sport.WALKING, atHour(9), UTC));
+    assertEquals(
+        "Afternoon Orienteering",
+        EndurainSynchronizer.activityName(Sport.ORIENTEERING, atHour(13), UTC));
+    assertEquals(
+        "Evening Gym Workout", EndurainSynchronizer.activityName(Sport.GYM, atHour(18), UTC));
+    assertEquals(
+        "Evening Workout", EndurainSynchronizer.activityName(Sport.OTHER, atHour(18), UTC));
+    assertEquals("Evening Workout", EndurainSynchronizer.activityName(null, atHour(18), UTC));
+  }
+
+  @Test
+  public void activityNameUsesTheGivenTimeZone() {
+    // 20:49 UTC is 21:49 in Amsterdam in winter: evening in UTC, night locally.
+    long start = MIDNIGHT_UTC + 20 * 3600L + 49 * 60L;
+    assertEquals("Evening Run", EndurainSynchronizer.activityName(Sport.RUNNING, start, UTC));
+    assertEquals(
+        "Night Run",
+        EndurainSynchronizer.activityName(
+            Sport.RUNNING, start, TimeZone.getTimeZone("Europe/Amsterdam")));
   }
 }
