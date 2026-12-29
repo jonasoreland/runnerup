@@ -35,17 +35,16 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.view.LayoutInflater;
-import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.Window;
 import android.webkit.WebView;
+import android.widget.RelativeLayout;
+import android.widget.RelativeLayout.LayoutParams;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.PackageInfoCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -382,10 +381,10 @@ public class MainLayout extends AppCompatActivity {
       };
 
   private void whatsNew() {
-    LayoutInflater inflater = ContextCompat.getSystemService(this, LayoutInflater.class);
-    @SuppressLint("InflateParams")
-    View view = inflater.inflate(R.layout.whatsnew, null);
-    WebView wv = view.findViewById(R.id.web_view1);
+    WebView wv = new WebView(this);
+    // Lets the web view fill the dialog
+    RelativeLayout view = new RelativeLayout(this);
+    view.addView(wv, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     AlertDialog.Builder builder =
         new AlertDialog.Builder(this)
             .setTitle(org.runnerup.common.R.string.Whats_new)

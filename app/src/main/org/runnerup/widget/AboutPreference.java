@@ -26,13 +26,13 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.Log;
-import android.view.View;
 import android.webkit.WebView;
+import android.widget.RelativeLayout;
+import android.widget.RelativeLayout.LayoutParams;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 import androidx.preference.DialogPreference;
-import org.runnerup.R;
 import org.runnerup.util.GoogleApiHelper;
 
 public class AboutPreference extends DialogPreference {
@@ -63,7 +63,6 @@ public class AboutPreference extends DialogPreference {
     } else {
       setPositiveButtonText(null);
     }
-    setDialogLayoutResource(R.layout.whatsnew);
   }
 
   // The dialog showing the actual preference controls (a WebView).
@@ -81,8 +80,10 @@ public class AboutPreference extends DialogPreference {
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
-      View view = getLayoutInflater().inflate(R.layout.whatsnew, null);
-      WebView wv = view.findViewById(R.id.web_view1);
+      WebView wv = new WebView(requireContext());
+      // Lets the web view fill the dialog
+      RelativeLayout view = new RelativeLayout(requireContext());
+      view.addView(wv, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
       wv.loadUrl("file:///android_asset/about.html");
 
       AlertDialog.Builder builder =
