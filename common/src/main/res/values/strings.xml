@@ -95,6 +95,12 @@
     <string name="Username">Username</string>
     <string name="Password">Password</string>
     <string name="Show_password">Show password</string>
+    <string name="Repository">Repository (owner/repository)</string>
+    <string name="Directory">Directory (in repository)</string>
+    <string name="Personal_access_token">Personal access token</string>
+    <string name="Create_commit_in_new_branch">Create commit in new branch</string>
+    <string name="Branch_name_prefix">Branch name prefix</string>
+    <string name="GitHub_auth_notice">Files are committed to a GitHub repository, entered as owner/repository. Create a fine-grained personal access token with read and write permission for Contents.</string>
     <string name="intensity">intensity</string>
     <string name="Step_intensity">Step intensity</string>
     <string name="Low_pace">Low pace</string>

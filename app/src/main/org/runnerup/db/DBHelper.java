@@ -41,6 +41,7 @@ import org.runnerup.db.entities.DBEntity;
 import org.runnerup.export.DropboxSynchronizer;
 import org.runnerup.export.EndurainSynchronizer;
 import org.runnerup.export.FileSynchronizer;
+import org.runnerup.export.GitHubSynchronizer;
 import org.runnerup.export.RunKeeperSynchronizer;
 import org.runnerup.export.RunalyzeSynchronizer;
 import org.runnerup.export.RunnerUpLiveSynchronizer;
@@ -542,6 +543,7 @@ public class DBHelper extends SQLiteOpenHelper implements Constants {
     //noinspection ConstantValue
     insertAccount(arg0, DropboxSynchronizer.NAME, DropboxSynchronizer.ENABLED ? 1 : 0);
     insertAccount(arg0, WebDavSynchronizer.NAME, 1);
+    insertAccount(arg0, GitHubSynchronizer.NAME, 1);
   }
 
   private static void insertAccount(SQLiteDatabase arg0, String name, int enabled) {

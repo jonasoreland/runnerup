@@ -51,10 +51,13 @@ import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.WindowCompat;
 import androidx.preference.PreferenceManager;
 import java.util.ArrayList;
+import org.json.JSONException;
+import org.json.JSONObject;
 import org.runnerup.R;
 import org.runnerup.common.util.Constants;
 import org.runnerup.db.DBHelper;
 import org.runnerup.export.FileSynchronizer;
+import org.runnerup.export.GitHubSynchronizer;
 import org.runnerup.export.RunnerUpLiveSynchronizer;
 import org.runnerup.export.SyncManager;
 import org.runnerup.export.Synchronizer;
@@ -72,6 +75,13 @@ public class AccountActivity extends AppCompatActivity implements Constants {
   private FileFormats format;
   private SyncManager syncManager = null;
   private EditText mRunnerUpLiveApiAddress = null;
+  private JSONObject mGitHubAuthConfig = null;
+  private EditText mGitHubRepo = null;
+  private EditText mGitHubDirectory = null;
+  private EditText mGitHubToken = null;
+  private CheckBox mGitHubNewBranch = null;
+  private EditText mGitHubBranchPrefix = null;
+  private TableRow mGitHubBranchPrefixRow = null;
   private final ActivityResultLauncher<Intent> uploadActivityLauncher =
       registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {});
 
@@ -203,6 +213,62 @@ public class AccountActivity extends AppCompatActivity implements Constants {
         addRow(
             getResources().getString(org.runnerup.common.R.string.RunnerUp_live_address) + ":",
             mRunnerUpLiveApiAddress);
+      }
+
+      if (synchronizer.getName().equals(GitHubSynchronizer.NAME)) {
+        JSONObject authConfig;
+        try {
+          authConfig = new JSONObject(synchronizer.getAuthConfig());
+        } catch (JSONException e) {
+          authConfig = new JSONObject();
+        }
+        mGitHubAuthConfig = authConfig;
+
+        mGitHubRepo = new EditText(this.getApplicationContext());
+        mGitHubRepo.setSingleLine();
+        mGitHubRepo.setText(authConfig.optString("repo", ""), TextView.BufferType.EDITABLE);
+        addRow(
+            getResources().getString(org.runnerup.common.R.string.Repository) + ":", mGitHubRepo);
+
+        mGitHubToken = new EditText(this.getApplicationContext());
+        mGitHubToken.setSingleLine();
+        mGitHubToken.setInputType(
+            android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        mGitHubToken.setText(authConfig.optString("token", ""), TextView.BufferType.EDITABLE);
+        addRow(
+            getResources().getString(org.runnerup.common.R.string.Personal_access_token) + ":",
+            mGitHubToken);
+
+        mGitHubDirectory = new EditText(this.getApplicationContext());
+        mGitHubDirectory.setSingleLine();
+        mGitHubDirectory.setText(
+            authConfig.optString("directory", "RunnerUp"), TextView.BufferType.EDITABLE);
+        addRow(
+            getResources().getString(org.runnerup.common.R.string.Directory) + ":",
+            mGitHubDirectory);
+
+        mGitHubNewBranch = new CheckBox(this.getApplicationContext());
+        mGitHubNewBranch.setChecked(authConfig.optBoolean("new_branch", false));
+        addRow(
+            getResources().getString(org.runnerup.common.R.string.Create_commit_in_new_branch),
+            mGitHubNewBranch);
+
+        mGitHubBranchPrefix = new EditText(this.getApplicationContext());
+        mGitHubBranchPrefix.setSingleLine();
+        mGitHubBranchPrefix.setText(
+            authConfig.optString("branch_prefix", ""), TextView.BufferType.EDITABLE);
+        TableLayout table = findViewById(R.id.account_table);
+        int rowCount = table.getChildCount();
+        addRow(
+            getResources().getString(org.runnerup.common.R.string.Branch_name_prefix) + ":",
+            mGitHubBranchPrefix);
+        mGitHubBranchPrefixRow = (TableRow) table.getChildAt(rowCount);
+        mGitHubBranchPrefixRow.setVisibility(
+            mGitHubNewBranch.isChecked() ? View.VISIBLE : View.GONE);
+        mGitHubNewBranch.setOnCheckedChangeListener(
+            (buttonView, isChecked) ->
+                mGitHubBranchPrefixRow.setVisibility(isChecked ? View.VISIBLE : View.GONE));
       }
 
       if (synchronizer.checkSupport(Synchronizer.Feature.UPLOAD)) {
@@ -377,6 +443,30 @@ public class AccountActivity extends AppCompatActivity implements Constants {
                   mRunnerUpLiveApiAddress.getText().toString())
               .apply();
           mRunnerUpLiveApiAddress = null;
+        }
+        if (mGitHubAuthConfig != null) {
+          try {
+            mGitHubAuthConfig.put("repo", mGitHubRepo.getText().toString().trim());
+            mGitHubAuthConfig.put("directory", mGitHubDirectory.getText().toString().trim());
+            mGitHubAuthConfig.put("token", mGitHubToken.getText().toString().trim());
+            mGitHubAuthConfig.put("new_branch", mGitHubNewBranch.isChecked());
+            mGitHubAuthConfig.put("branch_prefix", mGitHubBranchPrefix.getText().toString().trim());
+          } catch (JSONException e) {
+            e.printStackTrace();
+          }
+          ContentValues tmp = new ContentValues();
+          tmp.put(DB.ACCOUNT.AUTH_CONFIG, mGitHubAuthConfig.toString());
+          String[] args = {mSynchronizerName};
+          mDB.update(DB.ACCOUNT.TABLE, tmp, "name = ?", args);
+
+          Synchronizer synchronizer = syncManager.getSynchronizerByName(mSynchronizerName);
+          if (synchronizer != null) {
+            ContentValues config = new ContentValues();
+            config.put("_id", synchronizer.getId());
+            config.put(DB.ACCOUNT.AUTH_CONFIG, mGitHubAuthConfig.toString());
+            synchronizer.init(config);
+          }
+          mGitHubAuthConfig = null;
         }
         finish();
       };
