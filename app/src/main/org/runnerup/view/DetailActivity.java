@@ -328,6 +328,10 @@ public class DetailActivity extends AppCompatActivity implements Constants {
 
         @Override
         public void onUploadClick() {
+          if (uploading) {
+            // A second tap before the dialog is shown would upload the activity twice
+            return;
+          }
           uploading = true;
           syncManager.startUploading(
               (synchronizerName, status) -> {
