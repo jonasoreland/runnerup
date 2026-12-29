@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import org.runnerup.workout.Sport;
 
 public class EndurainSynchronizerTest {
 
@@ -29,6 +30,18 @@ public class EndurainSynchronizerTest {
   public void normalizeUrlEmpty() {
     assertNull(EndurainSynchronizer.normalizeUrl(null));
     assertNull(EndurainSynchronizer.normalizeUrl(" / "));
+  }
+
+  @Test
+  public void activityTypeUsesEndurainNames() {
+    assertEquals("running", EndurainSynchronizer.activityType(Sport.RUNNING));
+    assertEquals("running", EndurainSynchronizer.activityType(Sport.ORIENTEERING));
+    assertEquals("walking", EndurainSynchronizer.activityType(Sport.WALKING));
+    assertEquals("cycling", EndurainSynchronizer.activityType(Sport.BIKING));
+    assertEquals("indoor_cycling", EndurainSynchronizer.activityType(Sport.STATIONARY_BIKE));
+    assertEquals("treadmill", EndurainSynchronizer.activityType(Sport.TREADMILL));
+    assertEquals("strength_training", EndurainSynchronizer.activityType(Sport.GYM));
+    assertEquals("workout", EndurainSynchronizer.activityType(Sport.OTHER));
   }
 
   @Test
