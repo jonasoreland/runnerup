@@ -272,6 +272,7 @@ class UtteranceCompletion {
             ruTextToSpeech.utteranceCompleted(utteranceId);
           }
 
+          // Used before Android 31, also abstract
           @Override
           @SuppressWarnings("deprecation")
           public void onError(String utteranceId) {
