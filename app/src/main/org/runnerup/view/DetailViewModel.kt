@@ -130,8 +130,9 @@ class DetailViewModel : ViewModel() {
         _uiState.update { it.copy(showHrZones = show) }
     }
 
+    /** An activity can be uploaded more than once to the same account, which is still one row. */
     fun setUploads(uploads: List<UploadRowState>) {
-        _uiState.update { it.copy(uploads = uploads) }
+        _uiState.update { it.copy(uploads = uploads.distinctBy(UploadRowState::name)) }
     }
 
     fun setUploadSelected(name: String, selected: Boolean) {

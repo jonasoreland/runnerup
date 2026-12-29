@@ -130,4 +130,11 @@ class DetailViewModelTest {
         viewModel.setup(saveMode = true, hasMap = false, sports = emptyList())
         assertFalse(state.showUploadButton)
     }
+
+    @Test
+    fun accountIsListedOnceAfterTwoUploads() {
+        val row = UploadRowState("File", uploaded = true, selected = false, hasLink = false)
+        viewModel.setUploads(listOf(row, row, row.copy(name = "Other")))
+        assertEquals(listOf("File", "Other"), state.uploads.map { it.name })
+    }
 }
