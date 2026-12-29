@@ -23,8 +23,10 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
 import android.bluetooth.BluetoothGattCallback;
 import android.bluetooth.BluetoothGattCharacteristic;
+import android.bluetooth.BluetoothGattConnectionSettings;
 import android.bluetooth.BluetoothGattDescriptor;
 import android.bluetooth.BluetoothGattService;
+import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
 import android.bluetooth.BluetoothStatusCodes;
 import android.bluetooth.le.BluetoothLeScanner;
@@ -42,8 +44,10 @@ import android.os.Handler;
 import android.os.ParcelUuid;
 import android.os.SystemClock;
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 import java.util.Collections;
 import java.util.HashSet;
@@ -81,6 +85,7 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
   private final BluetoothGattCallback btGattCallbacks =
       new BluetoothGattCallback() {
 
+        // Android before 33/Tiramisu
         @Override
         @SuppressWarnings("deprecation")
         public void onCharacteristicChanged(
@@ -91,7 +96,9 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
 
         @Override
         public void onCharacteristicChanged(
-            BluetoothGatt gatt, BluetoothGattCharacteristic btChar, byte[] value) {
+            @NonNull BluetoothGatt gatt,
+            @NonNull BluetoothGattCharacteristic btChar,
+            @NonNull byte[] value) {
           try {
             if (!checkBtGatt(gatt, true)) {
               return;
@@ -145,6 +152,7 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
           }
         }
 
+        // Android before 33/Tiramisu
         @Override
         @SuppressWarnings("deprecation")
         public void onCharacteristicRead(
@@ -155,7 +163,10 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
 
         @Override
         public void onCharacteristicRead(
-            BluetoothGatt gatt, BluetoothGattCharacteristic btChar, byte[] value, int status) {
+            @NonNull BluetoothGatt gatt,
+            @NonNull BluetoothGattCharacteristic btChar,
+            @NonNull byte[] value,
+            int status) {
           try {
             UUID charUuid = btChar.getUuid();
             log("onCharacteristicRead(): " + gatt + ", char: " + charUuid + ", status: " + status);
@@ -174,7 +185,7 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
               // triggered from ReadDeviceInfoServices
               startHR();
             } else if (charUuid.equals(BATTERY_LEVEL_CHARAC)) {
-              if (value != null && value.length >= 1) {
+              if (value.length >= 1) {
                 batteryLevel = value[0] & 0xFF;
                 log("Battery level: " + batteryLevel);
               } else {
@@ -285,16 +296,13 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
             }
           }
 
-          log(" => ReadDeviceInfoServices");
           ReadDeviceInfoServices(gatt);
           // if GATT_SUCCESS, continue in onCharacteristicRead
           // no report on error
         }
 
-        /*
-         * from Samsung HRPService.java
-         */
         private void ReadDeviceInfoServices(BluetoothGatt btGatt) {
+          log(" => ReadDeviceInfoServices");
           if (btGatt == null) {
             return;
           }
@@ -318,12 +326,12 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
             firmwareIdCharc = disService.getCharacteristic(HARDWARE_REVISON_UUID);
           }
           if (firmwareIdCharc == null) {
-            reportConnectFailed("firmware revison charateristic not found!");
+            reportConnectFailed("firmware revision characteristic not found!");
             return;
           }
 
           if (!readCharacteristic(btGatt, firmwareIdCharc)) {
-            reportConnectFailed("firmware revison reading is failed!");
+            reportConnectFailed("firmware revision reading is failed!");
           }
           // continue in onCharacteristicRead
         }
@@ -343,18 +351,19 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
           BluetoothGattCharacteristic mHRMcharac =
               mHRP.getCharacteristic(HEART_RATE_MEASUREMENT_CHARAC);
           if (mHRMcharac == null) {
-            reportConnectFailed("HEART RATE MEASUREMENT charateristic not found!");
+            reportConnectFailed("HEART RATE MEASUREMENT characteristic not found!");
             return;
           }
           BluetoothGattDescriptor mHRMccc =
               mHRMcharac.getDescriptor(CLIENT_CHARACTERISTIC_CONFIGURATION);
           if (mHRMccc == null) {
-            reportConnectFailed("CCC for HEART RATE MEASUREMENT charateristic not found!");
+            reportConnectFailed("CCC for HEART RATE MEASUREMENT characteristic not found!");
             return;
           }
-          // Do not read the descriptor first, some devices (Pixel Watch 2) never answer that
+          // Do not read characteristic mHRMccc, some devices (Pixel Watch 2) will not response
           if (!enableNotification(btGatt, true, mHRMcharac)) {
             reportConnectFailed("Failed to enable notification in startHR");
+            // Log response in onCharacteristicWrite
           }
           // Continue in onCharacteristicChanged
         }
@@ -368,7 +377,7 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
 
           BluetoothGattCharacteristic mBLcharac = mBS.getCharacteristic(BATTERY_LEVEL_CHARAC);
           if (mBLcharac == null) {
-            reportConnectFailed("BATTERY LEVEL charateristic not found!");
+            reportConnectFailed("BATTERY LEVEL characteristic not found!");
             return false;
           }
 
@@ -379,7 +388,7 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
           // continue in onCharacteristicRead
           return true;
         }
-      };
+      }; // end BluetoothGattCallback
 
   public AndroidBLEHRProvider(Context ctx) {
     context = ctx;
@@ -454,9 +463,9 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
     this.hrClient = hrClient;
     this.hrClientHandler = handler;
     if (btAdapter == null) {
-      @SuppressWarnings("deprecation")
-      BluetoothAdapter adapterDeprecated = BluetoothAdapter.getDefaultAdapter();
-      btAdapter = adapterDeprecated;
+      BluetoothManager bluetoothManager =
+          ContextCompat.getSystemService(context, BluetoothManager.class);
+      btAdapter = (bluetoothManager != null) ? bluetoothManager.getAdapter() : null;
     }
 
     hrClient.onOpenResult(btAdapter != null);
@@ -487,7 +496,6 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
     }
   }
 
-  @SuppressWarnings("BooleanMethodIsAlwaysInverted")
   private boolean enableNotification(
       BluetoothGatt gatt, boolean onoff, BluetoothGattCharacteristic charac) {
     if (gatt == null) {
@@ -514,6 +522,7 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
             ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
             : BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      // remote result reported in onDescriptorWrite()
       result = gatt.writeDescriptor(clientConfig, notifValue) == BluetoothStatusCodes.SUCCESS;
     } else {
       @SuppressWarnings("deprecation")
@@ -580,12 +589,7 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
               + ") - match && mIsConnecting => stopScan");
       stopScan();
 
-      btGatt = connectGatt(btDevice, btGattCallbacks);
-      if (btGatt == null) {
-        reportConnectFailed("connectGatt returned null");
-      } else {
-        log("connectGatt: " + btGatt);
-      }
+      connectGatt(btDevice, btGattCallbacks);
       return;
     }
 
@@ -673,16 +677,34 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
     return device.getName();
   }
 
-  private BluetoothGatt connectGatt(BluetoothDevice device, BluetoothGattCallback callbacks) {
+  private void connectGatt(BluetoothDevice device, BluetoothGattCallback callbacks) {
     if (device == null) {
-      return null;
+      return;
     }
     if (!checkPermission(Manifest.permission.BLUETOOTH_CONNECT, "connectGatt")) {
-      return null;
+      return;
     }
-    @SuppressWarnings("deprecation")
-    BluetoothGatt gattDeprecated = device.connectGatt(context, false, callbacks);
-    return gattDeprecated;
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+      btGatt =
+          device.connectGatt(
+              new BluetoothGattConnectionSettings.Builder()
+                  .setAutoConnectEnabled(false)
+                  .setTransport(BluetoothDevice.TRANSPORT_LE)
+                  .build(),
+              ContextCompat.getMainExecutor(context),
+              callbacks);
+    } else {
+      @SuppressWarnings("deprecation")
+      BluetoothGatt deprecatedBtGatt =
+          device.connectGatt(context, false, callbacks, BluetoothDevice.TRANSPORT_LE);
+      btGatt = deprecatedBtGatt;
+    }
+    if (btGatt == null) {
+      reportConnectFailed("connectGatt returned null " + device.getName());
+    } else {
+      log("connectGatt: " + device.getName());
+    }
   }
 
   private boolean connect(BluetoothGatt gatt) {
@@ -705,6 +727,7 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
     return gatt.discoverServices();
   }
 
+  @SuppressWarnings("BooleanMethodIsAlwaysInverted")
   private boolean readCharacteristic(
       BluetoothGatt gatt, BluetoothGattCharacteristic characteristic) {
     if (gatt == null) {
@@ -767,14 +790,9 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
       startScan();
       return;
     } else {
-      log("Skip scan before connect");
+      log("Connect to " + ref.deviceName);
     }
-    btGatt = connectGatt(btDevice, btGattCallbacks);
-    if (btGatt == null) {
-      reportConnectFailed("connectGatt returned null");
-    } else {
-      log("connectGatt: " + btGatt);
-    }
+    connectGatt(btDevice, btGattCallbacks);
   }
 
   private void reportConnected(final boolean b) {
@@ -976,6 +994,7 @@ public class AndroidBLEHRProvider extends BtHRBase implements HRProvider {
     return this.batteryLevel;
   }
 
+  @SuppressWarnings("BooleanMethodIsAlwaysInverted")
   private synchronized boolean checkBtGatt(BluetoothGatt gatt, boolean onlyLogError) {
     if (btGatt == null) {
       if (!onlyLogError) {
