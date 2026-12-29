@@ -40,6 +40,7 @@ public class GPX {
   private final ExportOptions exportOptions;
   private final PathSimplifier simplifier;
   private KXmlSerializer mXML;
+  private String trackType = null;
 
   public GPX(SQLiteDatabase mDB, ExportOptions exportOptions, PathSimplifier simplifier) {
     this.mDB = mDB;
@@ -48,6 +49,11 @@ public class GPX {
     simpleDateFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
     this.simplifier = simplifier;
     this.exportOptions = exportOptions;
+  }
+
+  /** Writes this as the track's {@code <type>}; {@code null} writes the sport's name. */
+  public void setTrackType(String trackType) {
+    this.trackType = trackType;
   }
 
   private String formatTime(long time) {
@@ -135,7 +141,7 @@ public class GPX {
       }
       mXML.startTag("", "type");
       // Note: Not aligned to specific apps like Strava
-      mXML.text(sportName);
+      mXML.text(trackType != null ? trackType : sportName);
       mXML.endTag("", "type");
 
       exportLaps(activityId, sportDbValue);
