@@ -20,8 +20,8 @@ package org.runnerup.workout;
 import android.util.Log;
 
 /**
- * This suppression is for suppressing interval (distance) triggers really close too end of lap
- * (currently 5 meters)
+ * This suppression is for suppressing interval (distance) triggers within {@code lapTimeLimit} of
+ * the end of a lap or the start of a new one.
  *
  * @author jonas
  */
@@ -39,11 +39,10 @@ public class EndOfLapSuppression extends TriggerSuppression {
       new EndOfLapSuppression(t_type.t_EndOfLap);
 
   private t_type suppressionType = t_type.t_Interval;
-  private double lapDuration = 0;
+  private double lapLength = 0; // meters
 
   private static final double lapTimeLimit = 10; // seconds
   private static final double lapDistanceLimit = 5; // meters
-
   private static final double minTimeLimit = 3; // suppress Event.COMPLETED if lap/step is
   // shorter than this
   private static final double minDistanceLimit = 3; // suppress Event.COMPLETED if lap/step
@@ -55,7 +54,7 @@ public class EndOfLapSuppression extends TriggerSuppression {
   }
 
   public EndOfLapSuppression(double lap) {
-    this.lapDuration = lap;
+    this.lapLength = lap;
   }
 
   public boolean suppress(Trigger trigger, Workout w) {
@@ -98,11 +97,15 @@ public class EndOfLapSuppression extends TriggerSuppression {
       return false;
     }
 
-    double distance = w.getDistance(Scope.LAP);
-    if ((distance - lapDuration) == lapDistanceLimit) {
+    double lapDist = w.getDistance(Scope.LAP);
+    // Distance covered in lapTimeLimit at lap's average speed
+    double triggerThresholdM = w.getSpeed(Scope.LAP) * lapTimeLimit;
+    final boolean isLapNearEnd = Math.abs(lapDist - lapLength) <= triggerThresholdM;
+    final boolean isNewLapJustStarted = w.getTime(Scope.LAP) <= lapTimeLimit;
+    if (isLapNearEnd || isNewLapJustStarted) {
       Log.i(
           getClass().getName(),
-          "suppressing trigger! distance: " + distance + ", lapDistance: " + lapDuration);
+          "suppressing trigger! distance: " + lapDist + ", lapDistance: " + lapLength);
       return true;
     }
 

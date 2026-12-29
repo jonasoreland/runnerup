@@ -72,7 +72,7 @@ public class TargetTrigger extends Trigger {
     initialGrace = Math.min(graceSeconds, MAX_INITIAL_GRACE_SECONDS);
     graceCount = initialGrace;
     skip_values = (5 * movingAverage) / 100; // ignore 5% lowest and
-    // 5% higest values
+    // 5% highest values
 
     reset();
   }

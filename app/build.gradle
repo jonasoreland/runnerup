@@ -46,6 +46,10 @@ android {
         test.setRoot('test')
     }
 
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
     flavorDimensions = [ "all" ]
     productFlavors {
         latest {
