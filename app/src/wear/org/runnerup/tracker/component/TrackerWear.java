@@ -419,7 +419,10 @@ public class TrackerWear extends DefaultTrackerComponent
 
   @Override
   public void onComplete(boolean discarded) {
-    tracker.getWorkout().unregisterWorkoutStepListener(this);
+    Workout workout = tracker.getWorkout();
+    if (workout != null) {
+      workout.unregisterWorkoutStepListener(this);
+    }
     currentStep = null;
 
     clearData(/* don't clear own node id */ false);
