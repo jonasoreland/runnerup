@@ -609,12 +609,10 @@ public class DetailActivity extends AppCompatActivity implements Constants {
             if (tmp.containsKey(DB.EXPORT.STATUS)
                 && tmp.getAsInteger(DB.EXPORT.STATUS)
                     == Synchronizer.ExternalIdStatus.getInt(Synchronizer.ExternalIdStatus.OK)) {
-              String url =
-                  syncManager
-                      .getSynchronizerByName(name)
-                      .getActivityUrl(synchedExternalId.get(name));
-              if (url != null) {
-                synchedExternalId.put(name, tmp.getAsString(DB.EXPORT.EXTERNAL_ID));
+              String externalId = tmp.getAsString(DB.EXPORT.EXTERNAL_ID);
+              String url = syncManager.getSynchronizerByName(name).getActivityUrl(externalId);
+              if (externalId != null && url != null) {
+                synchedExternalId.put(name, externalId);
               }
             }
           } else if (tmp.containsKey(DB.ACCOUNT.FLAGS)
