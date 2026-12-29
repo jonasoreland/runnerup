@@ -27,6 +27,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import java.io.IOException;
 import java.io.StringWriter;
+import java.util.Calendar;
+import java.util.TimeZone;
 import okhttp3.Call;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
@@ -253,6 +255,8 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
 
       GPX gpx = new GPX(db, ExportOptions.getDefault(), simplifier);
       gpx.setTrackType(activityType(sport));
+      // Endurain shows the track name as the activity's title.
+      gpx.setTrackName(activityName(sport, startTime, TimeZone.getDefault()));
       StringWriter writer = new StringWriter();
       gpx.export(mID, writer);
       // A retry returns the first import instead of importing twice. Hash the file, not just the
@@ -289,6 +293,53 @@ public class EndurainSynchronizer extends DefaultSynchronizer {
         return "strength_training";
       default:
         return "workout";
+    }
+  }
+
+  /**
+   * A title such as "Evening Run" from the sport and the local start time. English, like the track
+   * name it replaces.
+   */
+  static String activityName(Sport sport, long startTimeSeconds, TimeZone timeZone) {
+    Calendar start = Calendar.getInstance(timeZone);
+    start.setTimeInMillis(startTimeSeconds * 1000);
+    return timeOfDay(start.get(Calendar.HOUR_OF_DAY)) + " " + sportTitle(sport);
+  }
+
+  static String timeOfDay(int hour) {
+    if (hour >= 5 && hour < 12) {
+      return "Morning";
+    }
+    if (hour >= 12 && hour < 17) {
+      return "Afternoon";
+    }
+    if (hour >= 17 && hour < 21) {
+      return "Evening";
+    }
+    return "Night";
+  }
+
+  static String sportTitle(Sport sport) {
+    if (sport == null) {
+      return "Workout";
+    }
+    switch (sport) {
+      case RUNNING:
+        return "Run";
+      case TREADMILL:
+        return "Treadmill Run";
+      case BIKING:
+        return "Ride";
+      case STATIONARY_BIKE:
+        return "Indoor Ride";
+      case WALKING:
+        return "Walk";
+      case ORIENTEERING:
+        return "Orienteering";
+      case GYM:
+        return "Gym Workout";
+      default:
+        return "Workout";
     }
   }
 
