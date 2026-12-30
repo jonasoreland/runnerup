@@ -200,7 +200,6 @@
   <string name="Cue_interval_s">רמזי מרווח (ש)</string>
   <string name="Distance_triggered_audio_cue">מניע מרחק</string>
   <string name="Distance_triggered_audio_cue_summary">משוב תקופתי</string>
-  <string name="Cue_intervall_m">רמזי מרווח (מ)</string>
   <string name="End_of_lap_audio_cue">סוף הקפה</string>
   <string name="End_of_lap_audio_cue_summary">סיום הפעלה אוטמטית ושלבי צעדים פעילים</string>
   <string name="Mute_music_during_audio_cues">השתק מוסיקה במהלך רמזי אודיו</string>

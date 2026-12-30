@@ -1,19 +1,19 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!--~ Copyright (C) 2014 jonas.oreland@gmail.com
-  ~
-  ~  This program is free software: you can redistribute it and/or modify
-  ~  it under the terms of the GNU General Public License as published by
-  ~  the Free Software Foundation, either version 3 of the License, or
-  ~  (at your option) any later version.
-  ~
-  ~  This program is distributed in the hope that it will be useful,
-  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~  GNU General Public License for more details.
-  ~
-  ~  You should have received a copy of the GNU General Public License
-  ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
+    ~
+    ~  This program is free software: you can redistribute it and/or modify
+    ~  it under the terms of the GNU General Public License as published by
+    ~  the Free Software Foundation, either version 3 of the License, or
+    ~  (at your option) any later version.
+    ~
+    ~  This program is distributed in the hope that it will be useful,
+    ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+    ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    ~  GNU General Public License for more details.
+    ~
+    ~  You should have received a copy of the GNU General Public License
+    ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
   <!--metrics stuff-->
   <string name="metrics_distance_km">km</string>
   <string name="metrics_distance_mi">mi</string>
@@ -165,11 +165,10 @@
   <string name="RunnerUp_live_address">RunnerUp Live címe</string>
   <string name="Autopause_after_s">Automatikus szünet ennyi másodperc után</string>
   <string name="Step_countdown_time_s">Szakasz visszaszámlálás idő (s)</string>
-  <string name="Smooth_pace_graph">Tempó grafikon simítása</string>
-  <string name="Smooth_pace_filters">Tempó simítás szűrő (s)</string>
+  <string name="Smooth_pace_graph" tools:ignore="MissingTranslation">Tempó grafikon simítása</string>
+  <string name="Smooth_pace_filters" tools:ignore="MissingTranslation">Tempó simítás szűrő (s)</string>
   <string name="Poll_interval_ms">GPS lekérdezési időköz (ms)</string>
   <string name="Poll_distance_m">GPS lekérdezési távolság (m)</string>
-  <string name="Adjust_altitude">GPS magasságkorrekció (EGM96)</string>
   <string name="Export">Exportálás</string>
   <string name="Import">Importálás</string>
   <string name="Experimental_HRM_devices">Kísérleti pulzusmérő eszközök</string>
@@ -178,7 +177,6 @@
   <string name="About_RunnerUp">A RunnerUpról</string>
   <string name="Triggers">Kiváltók</string>
   <string name="Cue_interval_s">Beszéd intervallum (s)</string>
-  <string name="Cue_intervall_m">Beszéd intervallum (m)</string>
   <string name="End_of_lap_audio_cue">Kör vége</string>
   <string name="Mute_music_during_audio_cues">Zene némítása beszéd közben</string>
   <string name="Cue_information">Tájékoztatás tartalma</string>
@@ -273,4 +271,5 @@
   <string name="Autopause_category">Automatikus szünet</string>
   <string name="Target_category">Célorientált edzés</string>
   <string name="Activity_ongoing">Tevékenység folyamatban</string>
+  <!--Name of sports, these deprecate array.sportEntries-->
 </resources>

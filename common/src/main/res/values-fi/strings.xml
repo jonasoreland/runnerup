@@ -1,19 +1,19 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!--~ Copyright (C) 2014 jonas.oreland@gmail.com
-  ~
-  ~  This program is free software: you can redistribute it and/or modify
-  ~  it under the terms of the GNU General Public License as published by
-  ~  the Free Software Foundation, either version 3 of the License, or
-  ~  (at your option) any later version.
-  ~
-  ~  This program is distributed in the hope that it will be useful,
-  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~  GNU General Public License for more details.
-  ~
-  ~  You should have received a copy of the GNU General Public License
-  ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
+    ~
+    ~  This program is free software: you can redistribute it and/or modify
+    ~  it under the terms of the GNU General Public License as published by
+    ~  the Free Software Foundation, either version 3 of the License, or
+    ~  (at your option) any later version.
+    ~
+    ~  This program is distributed in the hope that it will be useful,
+    ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+    ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    ~  GNU General Public License for more details.
+    ~
+    ~  You should have received a copy of the GNU General Public License
+    ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
   <!--metrics stuff-->
   <string name="metrics_distance_km">km</string>
   <string name="metrics_distance_mi">ml</string>
@@ -153,11 +153,10 @@
   <string name="RunnerUp_live_address">RunnerUp Live yhteysosoite</string>
   <string name="Autopause_after_s">Pysäytä automaattisesti (s)</string>
   <string name="Step_countdown_time_s">jakson lähtölaskenta aika (s)</string>
-  <string name="Smooth_pace_graph">Vauhtigraafin pehmennys</string>
-  <string name="Smooth_pace_filters">Vauhtigraafin pehmennyksen suodatin (s)</string>
+  <string name="Smooth_pace_graph" tools:ignore="MissingTranslation">Vauhtigraafin pehmennys</string>
+  <string name="Smooth_pace_filters" tools:ignore="MissingTranslation">Vauhtigraafin pehmennyksen suodatin (s)</string>
   <string name="Poll_interval_ms">GPS tallennuksen jakso (ms)</string>
   <string name="Poll_distance_m">GPS tallennuksen etäisyys (m)</string>
-  <string name="Adjust_altitude">Muokauta GPS korkeus geoid:n (EGM96) mukaiseksi</string>
   <string name="Export">Vie</string>
   <string name="Import">Tuo</string>
   <string name="Experimental_HRM_devices">Kokeelliset sykemittarit</string>
@@ -166,7 +165,6 @@
   <string name="About_RunnerUp">Tietoja RunnerUp sovelluksesta</string>
   <string name="Triggers">Aktivoinnit</string>
   <string name="Cue_interval_s">Äänipalautteen intervalli (s)</string>
-  <string name="Cue_intervall_m">Äänipalautteen intervalli (m)</string>
   <string name="Mute_music_during_audio_cues">Vaimenna musiikki äänipalautteen ajaksi</string>
   <string name="Cue_information">Äänipalautteen sisältö</string>
   <string name="Total_distance">Kokonaismatka</string>
@@ -256,4 +254,5 @@
   <string name="Autopause_category">Automaattinen pysäytys</string>
   <string name="Target_category">Tavoitteellinen valmennus</string>
   <string name="Activity_ongoing">Harjoitus käynnissä</string>
+  <!--Name of sports, these deprecate array.sportEntries-->
 </resources>

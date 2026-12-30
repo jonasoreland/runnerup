@@ -1,19 +1,19 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!--~ Copyright (C) 2014 jonas.oreland@gmail.com
-  ~
-  ~  This program is free software: you can redistribute it and/or modify
-  ~  it under the terms of the GNU General Public License as published by
-  ~  the Free Software Foundation, either version 3 of the License, or
-  ~  (at your option) any later version.
-  ~
-  ~  This program is distributed in the hope that it will be useful,
-  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~  GNU General Public License for more details.
-  ~
-  ~  You should have received a copy of the GNU General Public License
-  ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
+    ~
+    ~  This program is free software: you can redistribute it and/or modify
+    ~  it under the terms of the GNU General Public License as published by
+    ~  the Free Software Foundation, either version 3 of the License, or
+    ~  (at your option) any later version.
+    ~
+    ~  This program is distributed in the hope that it will be useful,
+    ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+    ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    ~  GNU General Public License for more details.
+    ~
+    ~  You should have received a copy of the GNU General Public License
+    ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
   <!--metrics stuff-->
   <string name="metrics_distance_km">km</string>
   <string name="metrics_distance_mi">mil</string>
@@ -30,6 +30,7 @@
   <string name="active">etkin</string>
   <string name="rest">dinlenme</string>
   <string name="recovery">toparlanma</string>
+  <string name="Time">Süre</string>
   <string name="time">zaman</string>
   <string name="distance">uzaklık</string>
   <string name="Distance">Uzaklık</string>
@@ -134,7 +135,7 @@
   <string name="Advanced_options">Gelişmiş seçenekler</string>
   <string name="Autopause_after_s">Süre sonunda kendiliğinden durakla (sn)</string>
   <string name="Step_countdown_time_s">Adım gerisayım zamanı (sn)</string>
-  <string name="Smooth_pace_graph">Düzgün tempo grafiği</string>
+  <string name="Smooth_pace_graph" tools:ignore="MissingTranslation">Düzgün tempo grafiği</string>
   <string name="Export">Dışarı aktar</string>
   <string name="Import">İçeri aktar</string>
   <string name="Experimental_HRM_devices">Deneysel HRM aygıtları</string>
@@ -143,7 +144,6 @@
   <string name="About_RunnerUp">Runnerup Hakkında</string>
   <string name="Triggers">Tetiklemeler</string>
   <string name="Cue_interval_s">İpucu aralığı (sn)</string>
-  <string name="Cue_intervall_m">İpucu aralığı (m)</string>
   <string name="Mute_music_during_audio_cues">Sesli ipuçları sırasında müziği sustur</string>
   <string name="Cue_information">İpucu bilgisi</string>
   <string name="Total_distance">Toplam uzaklık</string>

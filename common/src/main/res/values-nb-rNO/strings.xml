@@ -1,19 +1,19 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!--~ Copyright (C) 2014 jonas.oreland@gmail.com
-  ~
-  ~  This program is free software: you can redistribute it and/or modify
-  ~  it under the terms of the GNU General Public License as published by
-  ~  the Free Software Foundation, either version 3 of the License, or
-  ~  (at your option) any later version.
-  ~
-  ~  This program is distributed in the hope that it will be useful,
-  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~  GNU General Public License for more details.
-  ~
-  ~  You should have received a copy of the GNU General Public License
-  ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
+    ~
+    ~  This program is free software: you can redistribute it and/or modify
+    ~  it under the terms of the GNU General Public License as published by
+    ~  the Free Software Foundation, either version 3 of the License, or
+    ~  (at your option) any later version.
+    ~
+    ~  This program is distributed in the hope that it will be useful,
+    ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+    ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    ~  GNU General Public License for more details.
+    ~
+    ~  You should have received a copy of the GNU General Public License
+    ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
   <!--metrics stuff-->
   <string name="metrics_distance_km">km</string>
   <string name="metrics_distance_mi">mi</string>
@@ -139,8 +139,8 @@
   <string name="RunnerUp_live_address">RunnerUp live-adresse</string>
   <string name="Autopause_after_s">Autopause etter (s)</string>
   <string name="Step_countdown_time_s">Nedtellingstid for steg (s)</string>
-  <string name="Smooth_pace_graph">Glatt hastighetsgraf</string>
-  <string name="Smooth_pace_filters">Glatte hastighetsfilter</string>
+  <string name="Smooth_pace_graph" tools:ignore="MissingTranslation">Glatt hastighetsgraf</string>
+  <string name="Smooth_pace_filters" tools:ignore="MissingTranslation">Glatte hastighetsfilter</string>
   <string name="Poll_interval_ms">Samplingsintervall (ms)</string>
   <string name="Poll_distance_m">Samplingsdistanse (m)</string>
   <string name="Export">Eksporter</string>
@@ -151,7 +151,6 @@
   <string name="About_RunnerUp">Om RunnerUp</string>
   <string name="Triggers">Utløsere</string>
   <string name="Cue_interval_s">Igangsettingsintervall (s)</string>
-  <string name="Cue_intervall_m">Igangsettingsintervall (m)</string>
   <string name="Mute_music_during_audio_cues">Demp musikk for lydinstrukser</string>
   <string name="Cue_information">Igangsettingsinformasjon</string>
   <string name="Total_distance">Total distanse</string>
