@@ -20,42 +20,25 @@ package org.runnerup.view;
 import static org.runnerup.util.NetworkUtils.isNetworkAvailable;
 
 import android.content.ContentValues;
-import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
-import android.graphics.Paint;
-import android.graphics.PorterDuff;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.MenuItem;
-import android.view.View;
-import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.AdapterView;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.ListView;
-import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.appcompat.content.res.AppCompatResources;
-import androidx.appcompat.widget.SwitchCompat;
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.widget.TextViewCompat;
-import androidx.cursoradapter.widget.CursorAdapter;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.app.LoaderManager.LoaderCallbacks;
 import androidx.loader.content.Loader;
-import org.runnerup.R;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import org.runnerup.common.util.Constants;
 import org.runnerup.db.DBHelper;
 import org.runnerup.export.SyncManager;
@@ -63,22 +46,47 @@ import org.runnerup.export.Synchronizer;
 import org.runnerup.export.Synchronizer.Status;
 import org.runnerup.util.Bitfield;
 import org.runnerup.util.SimpleCursorLoader;
-import org.runnerup.util.ViewUtil;
 
 public class AccountListActivity extends AppCompatActivity
     implements Constants, LoaderCallbacks<Cursor> {
 
   private SQLiteDatabase mDB = null;
   private SyncManager mSyncManager = null;
-  private boolean mShowDisabled = false;
-  private CursorAdapter mCursorAdapter;
+  private AccountListViewModel viewModel = null;
+
+  private final AccountListScreenActions screenActions =
+      new AccountListScreenActions() {
+        @Override
+        public void onNavigateUp() {
+          // Same as the up button of an action bar
+          onSupportNavigateUp();
+        }
+
+        @Override
+        public void onAccountClick(@NonNull String name) {
+          configureAccount(name);
+        }
+
+        @Override
+        public void onAutomaticUploadChanged(@NonNull String name, boolean enabled) {
+          setFlag(name, DB.ACCOUNT.FLAG_UPLOAD, enabled);
+          viewModel.setAutomaticUpload(name, enabled);
+        }
+
+        @Override
+        public void onToggleShowsDisabled() {
+          viewModel.toggleShowsDisabled();
+          reload();
+        }
+      };
+
   private final ActivityResultLauncher<Intent> authLauncher =
       registerForActivityResult(
           new ActivityResultContracts.StartActivityForResult(),
           result -> {
             mSyncManager.onActivityResult(
                 SyncManager.CONFIGURE_REQUEST, result.getResultCode(), result.getData());
-            this.mCursorAdapter.notifyDataSetChanged();
+            reload();
           });
 
   private final ActivityResultLauncher<Intent> editAccountLauncher =
@@ -86,7 +94,7 @@ public class AccountListActivity extends AppCompatActivity
           new ActivityResultContracts.StartActivityForResult(),
           result -> {
             mSyncManager.clear();
-            LoaderManager.getInstance(this).restartLoader(0, null, this);
+            reload();
           });
 
   /** Called when the activity is first created. */
@@ -97,43 +105,19 @@ public class AccountListActivity extends AppCompatActivity
     WindowCompat.getInsetsController(window, window.getDecorView())
         .setAppearanceLightStatusBars(false);
     super.onCreate(savedInstanceState);
-    AppCompatDelegate.setCompatVectorFromResourcesEnabled(true);
 
-    setContentView(R.layout.account_list);
+    viewModel = new ViewModelProvider(this).get(AccountListViewModel.class);
+    setContentView(
+        new AccountListComposeHost(this, viewModel.getUiState(), screenActions).getComposeView());
 
     mDB = DBHelper.getReadableDatabase(this);
     mSyncManager = new SyncManager(this);
     mSyncManager.setAuthLauncher(authLauncher);
-    ListView listView = findViewById(R.id.account_list_list);
-
-    // button footer
-    Button showDisabledBtn = new Button(this);
-    TextViewCompat.setTextAppearance(
-        showDisabledBtn, androidx.appcompat.R.style.TextAppearance_AppCompat_Button);
-    showDisabledBtn.setText(org.runnerup.common.R.string.Show_disabled_accounts);
-    showDisabledBtn.setBackgroundResource(0);
-    showDisabledBtn.setOnClickListener(
-        view -> {
-          mShowDisabled = !mShowDisabled;
-          if (mShowDisabled) {
-            ((Button) view).setText(org.runnerup.common.R.string.Hide_disabled_accounts);
-          } else {
-            ((Button) view).setText(org.runnerup.common.R.string.Show_disabled_accounts);
-          }
-          LoaderManager.getInstance(AccountListActivity.this)
-              .restartLoader(0, null, AccountListActivity.this);
-        });
-    listView.addFooterView(showDisabledBtn);
-
-    // adapter
-    mCursorAdapter = new AccountListAdapter(this, null);
-    listView.setAdapter(mCursorAdapter);
     LoaderManager.getInstance(this).initLoader(0, null, this);
+  }
 
-    listView.setOnItemClickListener(configureItemClick);
-
-    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-    ViewUtil.Insets(findViewById(R.id.account_list_view), true);
+  private void reload() {
+    LoaderManager.getInstance(this).restartLoader(0, null, this);
   }
 
   @Override
@@ -141,14 +125,6 @@ public class AccountListActivity extends AppCompatActivity
     super.onDestroy();
     DBHelper.closeDB(mDB);
     mSyncManager.close();
-  }
-
-  @Override
-  public boolean onOptionsItemSelected(MenuItem item) {
-    if (item.getItemId() == android.R.id.home) {
-      return super.onOptionsItemSelected(item);
-    }
-    return true;
   }
 
   @NonNull
@@ -159,7 +135,7 @@ public class AccountListActivity extends AppCompatActivity
           "_id", DB.ACCOUNT.NAME, DB.ACCOUNT.AUTH_CONFIG, DB.ACCOUNT.FORMAT, DB.ACCOUNT.FLAGS
         };
     String showDisabled = null;
-    if (!mShowDisabled) {
+    if (!viewModel.getUiState().getValue().getShowsDisabled()) {
       showDisabled = DB.ACCOUNT.ENABLED + "==1 or " + DB.ACCOUNT.AUTH_CONFIG + " is not null";
     }
 
@@ -179,155 +155,60 @@ public class AccountListActivity extends AppCompatActivity
   }
 
   @Override
-  public void onLoadFinished(@NonNull Loader<Cursor> arg0, Cursor arg1) {
-    mCursorAdapter.swapCursor(arg1);
+  public void onLoadFinished(@NonNull Loader<Cursor> arg0, Cursor cursor) {
+    List<AccountItem> accounts = new ArrayList<>();
+    cursor.moveToPosition(-1);
+    while (cursor.moveToNext()) {
+      accounts.add(getAccount(DBHelper.get(cursor)));
+    }
+    viewModel.setAccounts(accounts);
   }
 
   @Override
   public void onLoaderReset(@NonNull Loader<Cursor> arg0) {
-    mCursorAdapter.swapCursor(null);
+    viewModel.setAccounts(Collections.emptyList());
   }
 
-  class AccountListAdapter extends CursorAdapter {
-    final LayoutInflater inflater;
-
-    public AccountListAdapter(Context context, Cursor cursor) {
-      super(context, cursor, true);
-      inflater = LayoutInflater.from(context);
+  private AccountItem getAccount(ContentValues values) {
+    final String name = values.getAsString(DB.ACCOUNT.NAME);
+    final Synchronizer synchronizer = mSyncManager.add(values);
+    if (synchronizer == null) {
+      return new AccountItem(name, false, false, null, null, null);
     }
 
-    @Override
-    public void changeCursor(Cursor cursor) {
-      super.changeCursor(cursor);
+    final boolean configured = synchronizer.isConfigured();
+    final int icon = synchronizer.getIconId();
+    Boolean automaticUpload = null;
+    if (configured && synchronizer.checkSupport(Synchronizer.Feature.UPLOAD)) {
+      automaticUpload = Bitfield.test(values.getAsLong(DB.ACCOUNT.FLAGS), DB.ACCOUNT.FLAG_UPLOAD);
     }
-
-    @Override
-    public Cursor swapCursor(Cursor newCursor) {
-      return super.swapCursor(newCursor);
-    }
-
-    @Override
-    public void bindView(View view, Context context, Cursor cursor) {
-      ContentValues values = DBHelper.get(cursor);
-
-      final Synchronizer synchronizer = mSyncManager.add(values);
-      final long flags = values.getAsLong(DB.ACCOUNT.FLAGS);
-      final String name = values.getAsString(DB.ACCOUNT.NAME);
-      boolean configured = synchronizer != null && synchronizer.isConfigured();
-
-      view.setTag(synchronizer);
-
-      TextView sectionTitle = view.findViewById(R.id.account_row_section_title);
-      ImageView accountIcon = view.findViewById(R.id.account_row_icon);
-      TextView accountIconText = view.findViewById(R.id.account_row_icon_text);
-      TextView accountNameText = view.findViewById(R.id.account_row_name);
-      SwitchCompat accountUploadBox = view.findViewById(R.id.account_row_upload);
-
-      // category name
-      int curPosition = cursor.getPosition();
-      boolean prevConfigured = false;
-      if (curPosition > 0) {
-        // get data for previous item
-        cursor.moveToPrevious();
-        ContentValues values2 = DBHelper.get(cursor);
-
-        final Synchronizer synchronizer2 = mSyncManager.add(values2);
-        prevConfigured = synchronizer2 != null && synchronizer2.isConfigured();
-        cursor.moveToNext();
-      }
-
-      if (curPosition > 0 && configured == prevConfigured) {
-        sectionTitle.setVisibility(View.GONE);
-      } else {
-        int str =
-            configured
-                ? org.runnerup.common.R.string.accounts_category_connected
-                : org.runnerup.common.R.string.accounts_category_unconnected;
-        sectionTitle.setText(str);
-        sectionTitle.setVisibility(View.VISIBLE);
-      }
-
-      accountNameText.setText(name);
-
-      if (synchronizer == null) {
-        accountUploadBox.setVisibility(View.GONE);
-        accountIcon.setVisibility(View.GONE);
-        accountIconText.setVisibility(View.GONE);
-        accountNameText.setPaintFlags(Paint.STRIKE_THRU_TEXT_FLAG);
-        accountNameText.setEnabled(false);
-        return;
-      }
-      accountNameText.setPaintFlags(0);
-      accountNameText.setEnabled(true);
-      accountUploadBox.setVisibility(View.VISIBLE);
-      accountIcon.setVisibility(View.VISIBLE);
-      accountIconText.setVisibility(View.VISIBLE);
-
-      // service icon
-      int synchronizerIcon = synchronizer.getIconId();
-      if (synchronizerIcon == 0) {
-        Drawable circle = AppCompatResources.getDrawable(context, R.drawable.circle_40dp);
-        DrawableCompat.setTint(circle, ContextCompat.getColor(context, synchronizer.getColorId()));
-        accountIcon.setImageDrawable(circle);
-        accountIconText.setText(name.substring(0, 1));
-      } else {
-        accountIcon.setImageDrawable(AppCompatResources.getDrawable(context, synchronizerIcon));
-        accountIconText.setText(null);
-      }
-
-      // upload box
-      accountUploadBox.setTag(synchronizer);
-      setCustomThumb(accountUploadBox, R.drawable.switch_upload, context);
-      accountUploadBox.setOnCheckedChangeListener(
-          (arg0, arg1) ->
-              setFlag(((Synchronizer) arg0.getTag()).getName(), DB.ACCOUNT.FLAG_UPLOAD, arg1));
-
-      if (configured && synchronizer.checkSupport(Synchronizer.Feature.UPLOAD)) {
-        accountUploadBox.setEnabled(true);
-        accountUploadBox.setChecked(Bitfield.test(flags, DB.ACCOUNT.FLAG_UPLOAD));
-        accountUploadBox.setVisibility(View.VISIBLE);
-      } else {
-        accountUploadBox.setVisibility(View.GONE);
-      }
-    }
-
-    @Override
-    public View newView(Context context, Cursor cursor, ViewGroup parent) {
-      return inflater.inflate(R.layout.account_row, parent, false);
-    }
+    return new AccountItem(
+        name,
+        /* isSupported= */ true,
+        configured,
+        icon == 0 ? null : icon,
+        synchronizer.getColorId(),
+        automaticUpload);
   }
 
-  private void setCustomThumb(SwitchCompat switchCompat, int drawableId, Context context) {
-    switchCompat.setThumbDrawable(AppCompatResources.getDrawable(context, drawableId));
-    switchCompat.setThumbTintList(
-        AppCompatResources.getColorStateList(context, R.color.switch_thumb));
-    switchCompat.setThumbTintMode(PorterDuff.Mode.MULTIPLY);
+  private void configureAccount(String name) {
+    // Check network connection #1082
+    if (!isNetworkAvailable(this)) {
+      Toast.makeText(
+              this, org.runnerup.common.R.string.check_internet_connection, Toast.LENGTH_LONG)
+          .show();
+      return;
+    }
+    final Synchronizer synchronizer = mSyncManager.getSynchronizerByName(name);
+    if (synchronizer == null) {
+      return;
+    }
+    if (synchronizer.isConfigured()) {
+      startActivity(name, true);
+    } else {
+      mSyncManager.connect(callback, name);
+    }
   }
-
-  private final AdapterView.OnItemClickListener configureItemClick =
-      new AdapterView.OnItemClickListener() {
-        @Override
-        public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
-          // Check network connection #1082
-          if (!isNetworkAvailable(AccountListActivity.this)) {
-            Toast.makeText(
-                    AccountListActivity.this,
-                    org.runnerup.common.R.string.check_internet_connection,
-                    Toast.LENGTH_LONG)
-                .show();
-            return;
-          }
-          final Synchronizer synchronizer = ((Synchronizer) view.getTag());
-          if (synchronizer == null) {
-            return;
-          }
-          if (synchronizer.isConfigured()) {
-            startActivity(synchronizer.getName(), true);
-          } else {
-            mSyncManager.connect(callback, synchronizer.getName());
-          }
-        }
-      };
 
   private void setFlag(String synchronizerName, int flag, boolean val) {
     if (val) {

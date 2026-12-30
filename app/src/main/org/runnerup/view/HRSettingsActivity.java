@@ -33,29 +33,24 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.text.method.ScrollingMovementMethod;
 import android.util.Log;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
-import android.view.View.OnClickListener;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.BaseAdapter;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.LinearLayout.LayoutParams;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
 import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.components.AxisBase;
@@ -65,7 +60,7 @@ import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
 import com.github.mikephil.charting.formatter.IAxisValueFormatter;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Timer;
@@ -77,13 +72,10 @@ import org.runnerup.hr.HRManager;
 import org.runnerup.hr.HRProvider;
 import org.runnerup.hr.HRProvider.HRClient;
 import org.runnerup.util.Formatter;
-import org.runnerup.util.ViewUtil;
-import org.runnerup.widget.WidgetUtil;
 
 public class HRSettingsActivity extends AppCompatActivity implements HRClient {
 
   private final Handler handler = new Handler(Looper.getMainLooper());
-  private final StringBuffer logBuffer = new StringBuffer();
 
   private List<HRProvider> providers = null;
   private String btName;
@@ -91,13 +83,7 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
   private String btProviderName;
   private HRProvider hrProvider = null;
 
-  private Button connectButton = null;
-  private Button scanButton = null;
-  private TextView tvBTName = null;
-  private TextView tvHR = null;
-  private TextView tvLog = null;
-  private TextView tvBatteryLevel = null;
-
+  private HRSettingsViewModel viewModel = null;
   private Formatter formatter = null;
   private LineChart chart = null;
   private LineDataSet<Void> dataSet = null;
@@ -117,8 +103,8 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
           result -> {
             if (!hrProvider.isEnabled()) {
               log("Bluetooth not enabled!");
-              scanButton.setEnabled(false);
-              connectButton.setEnabled(false);
+              viewModel.setScanEnabled(false);
+              viewModel.setConnection(HRConnection.DISCONNECTED, /* connectEnabled= */ false);
               return;
             }
             load();
@@ -132,18 +118,49 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
   private DeviceAdapter deviceAdapter = null;
   private boolean mIsScanning = false;
 
-  private final OnClickListener hrZonesClick =
-      arg0 -> startActivity(new Intent(HRSettingsActivity.this, HRZonesActivity.class));
+  private final HRSettingsScreenActions screenActions =
+      new HRSettingsScreenActions() {
+        @Override
+        public void onNavigateUp() {
+          // Same as the up button of an action bar
+          onSupportNavigateUp();
+        }
 
-  private final OnClickListener scanButtonClick =
-      v -> {
-        clear();
-        stopTimer();
+        @Override
+        public void onConfigureZones() {
+          startActivity(new Intent(HRSettingsActivity.this, HRZonesActivity.class));
+        }
 
-        close("scanButtonClick");
-        mIsScanning = true;
-        log("select HR-provider");
-        selectProvider();
+        @Override
+        public void onClear() {
+          clearHRSettings();
+        }
+
+        @Override
+        public void onMenuOptionClick(@NonNull HRMenuOption option) {
+          PreferenceManager.getDefaultSharedPreferences(HRSettingsActivity.this)
+              .edit()
+              .putBoolean(option.getPreferenceKey(), !option.getChecked())
+              .apply();
+          updateMenuOptions();
+          providers = HRManager.getHRProviderList(HRSettingsActivity.this);
+        }
+
+        @Override
+        public void onScan() {
+          clear();
+          stopTimer();
+
+          close("onScan");
+          mIsScanning = true;
+          log("select HR-provider");
+          selectProvider();
+        }
+
+        @Override
+        public void onConnect() {
+          connect();
+        }
       };
 
   @Override
@@ -153,8 +170,11 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
     WindowCompat.getInsetsController(window, window.getDecorView())
         .setAppearanceLightStatusBars(false);
     super.onCreate(savedInstanceState);
-    setContentView(R.layout.hr_settings);
-    WidgetUtil.addLegacyOverflowButton(window);
+
+    viewModel = new ViewModelProvider(this).get(HRSettingsViewModel.class);
+    // The connection ends with the activity, for example when the phone is rotated
+    viewModel.reset();
+    updateMenuOptions();
 
     providers = HRManager.getHRProviderList(this);
     deviceAdapter = new DeviceAdapter(this);
@@ -162,18 +182,6 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
     if (providers.isEmpty()) {
       notSupported();
     }
-
-    tvLog = findViewById(R.id.hr_log);
-    tvLog.setMovementMethod(new ScrollingMovementMethod());
-    tvBTName = findViewById(R.id.hr_device);
-    tvHR = findViewById(R.id.hr_value);
-    tvBatteryLevel = findViewById(R.id.hr_battery);
-    tvBatteryLevel.setVisibility(View.GONE);
-    scanButton = findViewById(R.id.scan_button);
-    scanButton.setOnClickListener(scanButtonClick);
-    connectButton = findViewById(R.id.connect_button);
-    connectButton.setOnClickListener(arg0 -> connect());
-    ViewUtil.Insets(findViewById(R.id.hr_settings_view), true);
 
     formatter = new Formatter(this);
     {
@@ -192,10 +200,7 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
       chart.getDescription().setEnabled(false);
       chart.getLegend().setTextColor(Color.WHITE);
 
-      int axisTextColor = tvHR.getCurrentTextColor();
-      if (axisTextColor == 0) {
-        axisTextColor = Color.WHITE;
-      }
+      int axisTextColor = Color.WHITE;
 
       chart.getAxisLeft().setEnabled(true);
       chart.getAxisLeft().setTextColor(axisTextColor);
@@ -235,11 +240,11 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
               });
       chart.setMinOffset(8f);
       chart.setExtraLeftOffset(8f);
-
-      LinearLayout graphLayout = findViewById(R.id.hr_graph_layout);
-      graphLayout.addView(
-          chart, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }
+
+    setContentView(
+        new HRSettingsComposeHost(this, viewModel.getUiState(), screenActions, chart)
+            .getComposeView());
 
     load();
     open();
@@ -253,56 +258,22 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
     stopTimer();
   }
 
-  private static final HashMap<Integer, Integer> kPrefByMenu =
-      new HashMap<>() {
-        {
-          put(R.id.menu_hrdevice_paired_ble, R.string.pref_bt_paired_ble);
-          put(R.id.menu_hrdevice_experimental, R.string.pref_bt_experimental);
-          put(R.id.menu_hrdevice_mock, R.string.pref_bt_mock);
-          put(R.id.menu_hrdevice_debug, R.string.pref_bt_debug);
-        }
-      };
-
-  @Override
-  public boolean onCreateOptionsMenu(Menu menu) {
-    getMenuInflater().inflate(R.menu.hrsettings_menu, menu);
-    SharedPreferences prefs =
-        PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
-    Resources res = getResources();
-
-    for (var e : kPrefByMenu.entrySet()) {
-      MenuItem item = menu.findItem(e.getKey());
-      boolean isChecked = prefs.getBoolean(res.getString(e.getValue()), false);
-      item.setChecked(isChecked);
-    }
-
-    return true;
+  private void updateMenuOptions() {
+    viewModel.setMenuOptions(
+        Arrays.asList(
+            getMenuOption(
+                R.string.pref_bt_paired_ble, org.runnerup.common.R.string.Paired_BLE_devices),
+            getMenuOption(
+                R.string.pref_bt_experimental,
+                org.runnerup.common.R.string.Experimental_HRM_devices),
+            getMenuOption(R.string.pref_bt_mock, org.runnerup.common.R.string.Mock_HRM_devices),
+            getMenuOption(R.string.pref_bt_debug, org.runnerup.common.R.string.Debug_HRM)));
   }
 
-  @Override
-  public boolean onOptionsItemSelected(MenuItem item) {
-    int id = item.getItemId();
-    if (id == R.id.menu_hrsettings_clear) {
-      clearHRSettings();
-      return true;
-    } else if (id == R.id.menu_hrzones) {
-      hrZonesClick.onClick(null);
-      return true;
-    } else if (kPrefByMenu.containsKey(id)) {
-      boolean isChecked = !item.isChecked();
-      item.setChecked(isChecked);
-      SharedPreferences prefs =
-          PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
-      Resources res = getResources();
-      Editor editor = prefs.edit();
-      int key = kPrefByMenu.get(id);
-      editor.putBoolean(res.getString(key), isChecked);
-      editor.apply();
-      providers = HRManager.getHRProviderList(this);
-      return true;
-    }
-
-    return super.onOptionsItemSelected(item);
+  private HRMenuOption getMenuOption(@StringRes int key, @StringRes int text) {
+    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+    return new HRMenuOption(
+        getString(key), getString(text), prefs.getBoolean(getString(key), false));
   }
 
   @Override
@@ -313,14 +284,8 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
     }
   }
 
-  private int lineNo = 0;
-
   private void log(String msg) {
-    logBuffer.insert(0, ++lineNo + ": " + msg + "\n");
-    if (logBuffer.length() > 5000) {
-      logBuffer.setLength(5000);
-    }
-    tvLog.setText(logBuffer.toString());
+    viewModel.addLog(msg);
   }
 
   private void clearHRSettings() {
@@ -432,30 +397,24 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
 
   private void updateView() {
     if (hrProvider == null) {
-      scanButton.setEnabled(true);
-      connectButton.setEnabled(false);
-      connectButton.setText(org.runnerup.common.R.string.Connect);
-      tvBTName.setText("");
-      tvHR.setText("");
+      viewModel.setScanEnabled(true);
+      viewModel.setConnection(HRConnection.DISCONNECTED, /* connectEnabled= */ false);
+      viewModel.setDevice("", "");
       return;
     }
 
     if (btName != null) {
-      tvBTName.setText(btName);
+      viewModel.setDevice(btName, viewModel.getUiState().getValue().getHeartRate());
     } else {
-      tvBTName.setText("");
-      tvHR.setText("");
+      viewModel.setDevice("", "");
     }
 
     if (hrProvider.isConnected()) {
-      connectButton.setText(org.runnerup.common.R.string.Disconnect);
-      connectButton.setEnabled(true);
+      viewModel.setConnection(HRConnection.CONNECTED, /* connectEnabled= */ true);
     } else if (hrProvider.isConnecting()) {
-      connectButton.setEnabled(false);
-      connectButton.setText(org.runnerup.common.R.string.Connecting);
+      viewModel.setConnection(HRConnection.CONNECTING, /* connectEnabled= */ false);
     } else {
-      connectButton.setEnabled(btName != null);
-      connectButton.setText(org.runnerup.common.R.string.Connect);
+      viewModel.setConnection(HRConnection.DISCONNECTED, /* connectEnabled= */ btName != null);
     }
   }
 
@@ -648,8 +607,7 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
       return;
     }
 
-    tvBTName.setText(getName());
-    tvHR.setText("?");
+    viewModel.setDevice(getName(), "?");
     String name = btName;
     if (name == null || name.isEmpty()) {
       name = btAddress;
@@ -683,7 +641,7 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
     ed.apply();
   }
 
-  private CharSequence getName() {
+  private String getName() {
     if (btName != null && !btName.isEmpty()) return btName;
     return btAddress;
   }
@@ -732,7 +690,7 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
       }
     }
 
-    tvHR.setText(String.format(Locale.getDefault(), "%d", hrValue));
+    viewModel.setHeartRate(String.format(Locale.getDefault(), "%d", hrValue));
     if (age != lastTimestamp) {
       double x = (age - timerStartTime) / 1000.0;
       if (dataSet != null) {
@@ -786,13 +744,7 @@ public class HRSettingsActivity extends AppCompatActivity implements HRClient {
     if (connectOK) {
       save();
       if (hrProvider.getBatteryLevel() > 0) {
-        tvBatteryLevel.setVisibility(View.VISIBLE);
-        tvBatteryLevel.setText(
-            String.format(
-                Locale.getDefault(),
-                "%s: %d%%",
-                getResources().getText(org.runnerup.common.R.string.Battery_level),
-                hrProvider.getBatteryLevel()));
+        viewModel.setBatteryLevel(hrProvider.getBatteryLevel());
       }
       startTimer();
     }

@@ -35,26 +35,25 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.view.LayoutInflater;
-import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.Window;
 import android.webkit.WebView;
+import android.widget.RelativeLayout;
+import android.widget.RelativeLayout.LayoutParams;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.PackageInfoCompat;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Lifecycle;
 import androidx.preference.PreferenceManager;
 import androidx.viewpager2.widget.ViewPager2;
-import com.google.android.material.tabs.TabLayout;
-import com.google.android.material.tabs.TabLayoutMediator;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -65,7 +64,6 @@ import org.runnerup.db.DBHelper;
 import org.runnerup.util.FileUtil;
 import org.runnerup.util.Formatter;
 import org.runnerup.util.GoogleApiHelper;
-import org.runnerup.util.ViewUtil;
 
 public class MainLayout extends AppCompatActivity {
 
@@ -90,7 +88,6 @@ public class MainLayout extends AppCompatActivity {
     if (!isLargeScreen()) {
       setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
     }
-    setContentView(R.layout.main);
 
     int versionCode = 0;
     UpgradeState upgradeState = UpgradeState.UNKNOWN;
@@ -153,24 +150,17 @@ public class MainLayout extends AppCompatActivity {
 
     // Set up the ViewPager2 and associate it with the adapter responsible
     // for managing the lifecycle and displaying the different fragment pages.
-    pager = findViewById(R.id.pager);
-    BottomNavFragmentStateAdapter adapter = new BottomNavFragmentStateAdapter(this);
-    pager.setAdapter(adapter);
+    pager = new ViewPager2(this);
+    pager.setId(R.id.pager);
+    pager.setAdapter(new BottomNavFragmentStateAdapter(this));
 
     // Allows swiping between tabs
     pager.setUserInputEnabled(true);
 
-    // Attach the TabLayout to the ViewPager2 using a TabLayoutMediator.
-    // The mediator synchronizes the selected tab with the displayed page in the ViewPager2,
-    // and allows for configuring the appearance of each tab (e.g., setting icons/titles).
-    TabLayout tabLayout = findViewById(R.id.tab_layout);
-    new TabLayoutMediator(
-            tabLayout,
-            pager,
-            false,
-            true, // Uses animation when switching tabs
-            (tab, position) -> tab.setIcon(adapter.getIcon(position)))
-        .attach();
+    // The Compose screen already keeps the pages clear of the system bars
+    ViewCompat.setOnApplyWindowInsetsListener(pager, (v, insets) -> WindowInsetsCompat.CONSUMED);
+
+    setContentView(new MainComposeHost(this, pager).getComposeView());
 
     if (upgradeState == UpgradeState.UPGRADE) {
       whatsNew();
@@ -207,9 +197,6 @@ public class MainLayout extends AppCompatActivity {
       Log.i(getClass().getSimpleName(), "Importing database from " + filePath);
       DBHelper.importDatabase(MainLayout.this, Uri.parse(filePath));
     }
-
-    // Apply system bars insets to avoid UI overlap
-    ViewUtil.Insets(findViewById(R.id.main_root), true);
 
     // Handle back navigation
     getOnBackPressedDispatcher().addCallback(this, onBackPressed);
@@ -394,10 +381,10 @@ public class MainLayout extends AppCompatActivity {
       };
 
   private void whatsNew() {
-    LayoutInflater inflater = ContextCompat.getSystemService(this, LayoutInflater.class);
-    @SuppressLint("InflateParams")
-    View view = inflater.inflate(R.layout.whatsnew, null);
-    WebView wv = view.findViewById(R.id.web_view1);
+    WebView wv = new WebView(this);
+    // Lets the web view fill the dialog
+    RelativeLayout view = new RelativeLayout(this);
+    view.addView(wv, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     AlertDialog.Builder builder =
         new AlertDialog.Builder(this)
             .setTitle(org.runnerup.common.R.string.Whats_new)

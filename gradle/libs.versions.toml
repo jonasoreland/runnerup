@@ -10,18 +10,19 @@ buildToolsVersion = '37.0.0'
 activity = "1.13.1"
 annotation = "1.11.0"
 appcompat = "1.8.0"
+composeBom = "2026.12.00"
 constraintlayout = "2.2.2"
 core = "1.20.0"
 coreLocationAltitude = "1.0.1"
 diffplugSpotless = "8.12.0"
 fragment = "1.9.2"
-gradle = "9.5.3"
+gradlePlugin = "9.5.3"
 googlePlayServices = "21.4.0"
 googlePlayServicesWearable = "20.0.1"
 googleWear = "2.9.0"
 hamcrest = "3.0"
 junit = "4.13.2"
-material = "1.14.0"
+kotlin = "2.5.0"
 mapboxMaps = "11.32.1"
 mockitoCore = "5.25.0"
 mpchartlib = "v4.0.1"
@@ -35,18 +36,25 @@ wearableVersion = "2.9.0"
 
 [libraries]
 activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
+activity-compose = { group = "androidx.activity", name = "activity-compose" }
 annotation = { group = "androidx.annotation", name = "annotation", version.ref = "annotation" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { group = "androidx.compose.ui", name = "ui" }
+compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 core = { group = "androidx.core", name = "core", version.ref = "core" }
 core-location-altitude = { group = "androidx.core", name = "core-location-altitude", version.ref = "coreLocationAltitude" }
 fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 google-wearable = { group = "com.google.android.wearable", name = "wearable", version.ref = "wearableVersion" }
-gradle = { group = "com.android.tools.build", name = "gradle", version.ref = "gradle" }
+kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "gradlePlugin" }
 hamcrest = { module = "org.hamcrest:hamcrest", version.ref = "hamcrest" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 mapbox-maps = { group = "com.mapbox.maps", name = "android-ndk27", version.ref = "mapboxMaps" }
-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 mockito-core = { group = "org.mockito", name = "mockito-core", version.ref = "mockitoCore" }
 mpchartlib = { group = "com.github.PhilJay.MPAndroidChart", name = "MPChartLib", version.ref = "mpchartlib" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
@@ -61,3 +69,4 @@ wear-ongoing = { group = "androidx.wear", name = "wear-ongoing", version.ref = "
 
 [plugins]
 diffplug-spotless = { id = "com.diffplug.spotless", version.ref = "diffplugSpotless" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

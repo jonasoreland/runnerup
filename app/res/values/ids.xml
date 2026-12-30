@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The pager needs an id to save and restore the selected page -->
+    <item name="pager" type="id" />
+    <item name="settings_fragment_container" type="id" />
+</resources>

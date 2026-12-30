@@ -17,29 +17,22 @@
 
 package org.runnerup.view;
 
-import android.annotation.SuppressLint;
+import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 import android.util.Pair;
-import android.view.KeyEvent;
-import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuItem;
-import android.view.View;
-import android.view.ViewGroup;
 import android.view.Window;
-import android.view.inputmethod.EditorInfo;
-import android.widget.EditText;
-import android.widget.TableLayout;
-import android.widget.TableRow;
-import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.preference.PreferenceManager;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Vector;
 import org.runnerup.R;
@@ -47,125 +40,56 @@ import org.runnerup.common.util.Constants;
 import org.runnerup.util.HRZoneCalculator;
 import org.runnerup.util.HRZones;
 import org.runnerup.util.SafeParse;
-import org.runnerup.util.ViewUtil;
-import org.runnerup.widget.TitleSpinner;
-import org.runnerup.widget.WidgetUtil;
 
 public class HRZonesActivity extends AppCompatActivity implements Constants {
 
-  private TitleSpinner ageSpinner;
-  private TitleSpinner sexSpinner;
-  private TitleSpinner maxHRSpinner;
   private HRZones hrZones;
   private HRZoneCalculator hrZoneCalculator;
-
-  private final Vector<EditText> zones = new Vector<>();
+  private HRZonesViewModel viewModel;
   private boolean skipSave = false;
 
-  private View addZoneRow(LayoutInflater inflator, ViewGroup root, int zone) {
-    @SuppressLint("InflateParams")
-    TableRow row = (TableRow) inflator.inflate(R.layout.heartratezonerow, null);
-    TextView tv = row.findViewById(R.id.zonetext);
-    EditText lo = row.findViewById(R.id.zonelo);
-    EditText hi = row.findViewById(R.id.zonehi);
-    // disable setting the hi value
-    hi.setKeyListener(null);
-    hi.setEnabled(false);
-    Pair<Integer, Integer> lim = hrZoneCalculator.getZoneLimits(zone);
-    tv.setText(
-        String.format(
-            Locale.getDefault(),
-            "%s %d %d%% - %d%%",
-            getString(org.runnerup.common.R.string.Zone),
-            zone,
-            lim.first,
-            lim.second));
-    lo.setTag("zone" + zone + "lo");
-    hi.setTag("zone" + zone + "hi");
-    int zoneCount = hrZoneCalculator.getZoneCount();
+  private final HRZonesScreenActions screenActions =
+      new HRZonesScreenActions() {
+        @Override
+        public void onNavigateUp() {
+          // Same as the up button of an action bar
+          onSupportNavigateUp();
+        }
 
-    // The last zone never loses focus, so needs this ugly hack
-    // This is triggered when the done key is pressed i.e. on the last zone
-    if (zone == zoneCount) {
-      lo.setOnEditorActionListener(
-          (v, actionId, event) -> {
-            if ((event != null && (event.getKeyCode() == KeyEvent.KEYCODE_ENTER))
-                || (actionId == EditorInfo.IME_ACTION_DONE)) {
-              int loZone = hrZoneCalculator.getZoneCount() - 1; /*  base 0 offset */
-              int loHR = SafeParse.parseInt(lo.getText().toString(), 0);
-              int maxHR = SafeParse.parseInt(maxHRSpinner.getValue().toString(), loHR);
-              // each zone needs a range of at least 1 HR beat
-              if (loHR > maxHR - 1) {
-                loHR = maxHR - 1;
-                zones.get(2 * loZone).setText(String.format(Locale.getDefault(), "%d", loHR));
-              }
-              // update the previous row's hi to the current row's lo
-              zones.get(2 * loZone - 1).setText(String.format(Locale.getDefault(), "%d", loHR));
-            }
-            return false;
-          });
-    }
+        @Override
+        public void onClear() {
+          clearHRSettings();
+        }
 
-    lo.setOnFocusChangeListener(
-        new View.OnFocusChangeListener() {
-          final int loZone = zone - 1; /* base 0 offset */
+        @Override
+        public void onAgeChanged(int age) {
+          viewModel.setAge(age);
+          putString(R.string.pref_hrz_age, age);
+          recomputeMaxHR();
+        }
 
-          @Override
-          public void onFocusChange(View v, boolean hasFocus) {
-            // When focus is lost, check that the text field has valid values.
-            if (!hasFocus) {
-              // Validate
-              int prevZone = loZone - 1;
-              int nextZone = loZone + 1;
-              int loHR = SafeParse.parseInt(lo.getText().toString(), 0);
-              int maxHR = SafeParse.parseInt(maxHRSpinner.getValue().toString(), loHR);
-              int zoneCount = hrZoneCalculator.getZoneCount();
-              int zoneDiff = zoneCount - loZone;
+        @Override
+        public void onSexSelected(int sex) {
+          viewModel.setSex(sex);
+          getDefaultPreferences().edit().putInt(getString(R.string.pref_hrz_sex), sex).apply();
+          recomputeMaxHR();
+        }
 
-              // each zone should have at least one HR beat
-              if (loHR > maxHR - zoneDiff) {
-                loHR = maxHR - zoneDiff;
-                zones.get(2 * loZone).setText(String.format(Locale.getDefault(), "%d", loHR));
-              }
+        @Override
+        public void onMaxHrChanged(int maxHr) {
+          setMaxHR(maxHr);
+        }
 
-              if (nextZone < zoneCount) {
-                // check that the lo is less than the next lo
-                int nextLoHR =
-                    SafeParse.parseInt(zones.get(2 * nextZone).getText().toString(), loHR);
-                if (loHR >= nextLoHR) {
-                  // lo's are out of order, use some default
-                  loHR = nextLoHR - 1;
-                  lo.setText(String.format(Locale.getDefault(), "%d", loHR));
-                }
-                // update the previous row's hi to the current row's lo
-                if (loZone > 0) {
-                  zones
-                      .get(2 * prevZone + 1)
-                      .setText(String.format(Locale.getDefault(), "%d", loHR));
-                }
-              }
+        @Override
+        public void onLowChanged(int index, @NonNull String text) {
+          viewModel.setLow(index, text);
+        }
 
-              if (prevZone >= 0) {
-                // Check that the lo's are in increasing order
-                int prevLoHR =
-                    SafeParse.parseInt(zones.get(2 * prevZone).getText().toString(), loHR);
-                if (loHR <= prevLoHR) {
-                  // lo's are out of order, use some default
-                  loHR = prevLoHR + 1;
-                  lo.setText(String.format(Locale.getDefault(), "%d", loHR));
-                }
-                // update the previous row's hi to the current row's lo
-                zones.get(2 * prevZone + 1).setText(String.format(Locale.getDefault(), "%d", loHR));
-              }
-            }
-          }
-        });
-
-    zones.add(lo);
-    zones.add(hi);
-
-    return row;
-  }
+        @Override
+        public void onLowFinished(int index) {
+          viewModel.finishLow(index);
+        }
+      };
 
   @Override
   public void onCreate(Bundle savedInstanceState) {
@@ -174,64 +98,46 @@ public class HRZonesActivity extends AppCompatActivity implements Constants {
     WindowCompat.getInsetsController(window, window.getDecorView())
         .setAppearanceLightStatusBars(false);
     super.onCreate(savedInstanceState);
-    setContentView(R.layout.heartratezones);
-    WidgetUtil.addLegacyOverflowButton(window);
 
     hrZones = new HRZones(this);
     hrZoneCalculator = new HRZoneCalculator(this);
-    ageSpinner = findViewById(R.id.hrz_age);
-    sexSpinner = findViewById(R.id.hrz_sex);
-    maxHRSpinner = findViewById(R.id.hrz_mhr);
-    TableLayout zonesTable = findViewById(R.id.zones_table);
-    {
-      int zoneCount = hrZoneCalculator.getZoneCount();
-      LayoutInflater inflator = ContextCompat.getSystemService(this, LayoutInflater.class);
-      zones.clear();
-      for (int i = 0; i < zoneCount; i++) {
-        View row = addZoneRow(inflator, zonesTable, i + 1);
-        zonesTable.addView(row);
-      }
+    viewModel = new ViewModelProvider(this).get(HRZonesViewModel.class);
+
+    List<String> zoneNames = new ArrayList<>();
+    for (int zone = 1; zone <= hrZoneCalculator.getZoneCount(); zone++) {
+      Pair<Integer, Integer> lim = hrZoneCalculator.getZoneLimits(zone);
+      zoneNames.add(
+          String.format(
+              Locale.getDefault(),
+              "%s %d %d%% - %d%%",
+              getString(org.runnerup.common.R.string.Zone),
+              zone,
+              lim.first,
+              lim.second));
     }
-    ageSpinner.setOnCloseDialogListener(
-        (spinner, ok) -> {
-          if (ok) {
-            recomputeMaxHR();
-          }
-        });
+    viewModel.setup(
+        getInteger(R.string.pref_hrz_age),
+        Arrays.asList(getResources().getStringArray(org.runnerup.common.R.array.sexes)),
+        getDefaultPreferences().getInt(getString(R.string.pref_hrz_sex), 0),
+        getInteger(R.string.pref_hrz_mhr),
+        zoneNames);
 
-    sexSpinner.setOnCloseDialogListener(
-        (spinner, ok) -> {
-          if (ok) {
-            recomputeMaxHR();
-          }
-        });
-
-    maxHRSpinner.setOnCloseDialogListener(
-        (spinner, ok) -> {
-          if (ok) {
-            recomputeZones();
-          }
-        });
-
-    ViewUtil.Insets(findViewById(R.id.heartratezone_view), true);
+    setContentView(
+        new HRZonesComposeHost(this, viewModel.getUiState(), screenActions).getComposeView());
   }
 
-  @Override
-  public boolean onCreateOptionsMenu(Menu menu) {
-    getMenuInflater().inflate(R.menu.hrzonessettings_menu, menu);
-    return true;
+  private SharedPreferences getDefaultPreferences() {
+    return PreferenceManager.getDefaultSharedPreferences(this);
   }
 
-  @Override
-  public boolean onOptionsItemSelected(MenuItem item) {
-    int id = item.getItemId();
-    if (id == R.id.menu_hrzonessettings_clear) {
-      clearHRSettings();
-    } else if (id == android.R.id.home) {
-      return super.onOptionsItemSelected(item);
-    }
+  /** Reads a number that is stored as a text, null if it is not set. */
+  private Integer getInteger(@StringRes int key) {
+    int value = SafeParse.parseInt(getDefaultPreferences().getString(getString(key), ""), -1);
+    return value < 0 ? null : value;
+  }
 
-    return true;
+  private void putString(@StringRes int key, int value) {
+    getDefaultPreferences().edit().putString(getString(key), Integer.toString(value)).apply();
   }
 
   @Override
@@ -245,70 +151,43 @@ public class HRZonesActivity extends AppCompatActivity implements Constants {
   }
 
   private void load() {
-    for (int zone = 0; zone < zones.size() / 2; zone++) {
-      Pair<Integer, Integer> values = hrZones.getHRValues(zone + 1);
-      if (values != null) {
-        EditText lo = zones.get(2 * zone /*+ 0*/);
-        EditText hi = zones.get(2 * zone + 1);
-        lo.setText(String.format(Locale.getDefault(), "%d", values.first));
-        hi.setText(String.format(Locale.getDefault(), "%d", values.second));
-        Log.i(
-            getClass().getName(),
-            "loaded " + (zone + 1) + " " + values.first + "-" + values.second);
-      }
+    List<Integer> limits = new ArrayList<>();
+    for (int zone = 0; zone <= hrZones.getCount(); zone++) {
+      limits.add(hrZones.getHRValues(zone).second);
     }
+    viewModel.setLimits(limits);
   }
 
   private void recomputeMaxHR() {
-    new Handler(Looper.getMainLooper())
-        .post(
-            () -> {
-              try {
-                int age = SafeParse.parseInt(ageSpinner.getValue().toString(), 21);
-                int maxHR =
-                    HRZoneCalculator.computeMaxHR(age, "Male".contentEquals(sexSpinner.getValue()));
-                maxHRSpinner.setValue(Integer.toString(maxHR));
-                recomputeZones();
-              } catch (NumberFormatException ex) {
+    HRZonesUiState state = viewModel.getUiState().getValue();
+    int age = state.getAge() == null ? 21 : state.getAge();
+    // The first entry of the list is male
+    setMaxHR(HRZoneCalculator.computeMaxHR(age, state.getSex() == 0));
+  }
 
-              }
-            });
+  private void setMaxHR(int maxHR) {
+    viewModel.setMaxHr(maxHR);
+    putString(R.string.pref_hrz_mhr, maxHR);
+    recomputeZones();
   }
 
   private void recomputeZones() {
-    new Handler(Looper.getMainLooper())
-        .post(
-            () -> {
-              try {
-                int zoneCount = hrZoneCalculator.getZoneCount();
-                int maxHR = SafeParse.parseInt(maxHRSpinner.getValue().toString(), 180);
-                for (int i = 0; i < zoneCount; i++) {
-                  Pair<Integer, Integer> val = hrZoneCalculator.computeHRZone(i + 1, maxHR);
-                  zones
-                      .get(2 * i /*+ 0*/)
-                      .setText(String.format(Locale.getDefault(), "%d", val.first));
-                  zones
-                      .get(2 * i + 1)
-                      .setText(String.format(Locale.getDefault(), "%d", val.second));
-                }
-              } catch (NumberFormatException ex) {
-              }
-            });
+    Integer maxHR = viewModel.getUiState().getValue().getMaxHr();
+    int max = maxHR == null ? HRZonesViewModel.DEFAULT_MAX_HR : maxHR;
+    int zoneCount = hrZoneCalculator.getZoneCount();
+    List<Integer> limits = new ArrayList<>();
+    for (int zone = 1; zone <= zoneCount; zone++) {
+      limits.add(hrZoneCalculator.computeHRZone(zone, max).first);
+    }
+    limits.add(hrZoneCalculator.computeHRZone(zoneCount, max).second);
+    viewModel.setLimits(limits);
   }
 
   private void saveHR() {
-    try {
-      Vector<Integer> vals = new Vector<>();
-      StringBuilder s = new StringBuilder("saving:");
-      for (int i = 0; i < zones.size(); i += 2) {
-        vals.add(Integer.valueOf(zones.get(i).getText().toString()));
-        s.append(" ").append(vals.lastElement());
-      }
-      vals.add(Integer.valueOf(zones.lastElement().getText().toString()));
-      s.append(" ").append(vals.lastElement());
-      Log.d(getClass().getName(), s.toString());
-      hrZones.save(vals);
-    } catch (Exception ex) {
+    List<Integer> limits = viewModel.getLimits();
+    if (limits != null) {
+      Log.d(getClass().getName(), "saving: " + limits);
+      hrZones.save(new Vector<>(limits));
     }
   }
 
@@ -319,9 +198,12 @@ public class HRZonesActivity extends AppCompatActivity implements Constants {
         .setPositiveButton(
             org.runnerup.common.R.string.OK,
             (dialog, which) -> {
-              ageSpinner.clear();
-              sexSpinner.clear();
-              maxHRSpinner.clear();
+              getDefaultPreferences()
+                  .edit()
+                  .remove(getString(R.string.pref_hrz_age))
+                  .remove(getString(R.string.pref_hrz_sex))
+                  .remove(getString(R.string.pref_hrz_mhr))
+                  .apply();
               hrZones.clear();
               dialog.dismiss();
               skipSave = true;
@@ -341,10 +223,5 @@ public class HRZonesActivity extends AppCompatActivity implements Constants {
     }
     skipSave = false;
     super.onPause();
-  }
-
-  @Override
-  public void onDestroy() {
-    super.onDestroy();
   }
 }

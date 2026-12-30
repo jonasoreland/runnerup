@@ -158,6 +158,7 @@
     <string name="Cancellingplease_wait">Cancelling, please wait…</string>
     <string name="Are_you_sure">Are you sure?</string>
     <string name="Delete_audio_cue">Delete audio cue?</string>
+    <string name="Delete_settings">Delete settings</string>
     <string name="Configure_audio_cues">Configure audio cues</string>
     <string name="Downloadeditremove_workouts">Edit workouts</string>
     <string name="Convert_reststep_with_type_distance_to_recoverystep_for_Intervaltab">On the Interval tab, use Recovery instead of Rest (pause) steps</string>
@@ -296,6 +297,7 @@
     <string name="HinHere_is_a_workout_I_think_you_might_like">Hi\nI think you might like this workout.</string>
     <string name="Share_workout">Share workout…</string>
     <string name="New_audio_scheme">New audio scheme</string>
+    <string name="New_settings">New settings</string>
     <string name="Bluetooth_permission_required">Nearby devices permission</string>
     <string name="GPS_permission_required">Background location permission</string>
     <string name="GPS_permission_text_pre_Android10">Location permission required in system settings</string>
@@ -396,4 +398,6 @@
     <string name="import_cancelled">Import cancelled</string>
     <string name="export_cancelled">Export cancelled</string>
     <string name="import_error_invalid_database">Selected file is not a valid RunnerUp database!</string>
+    <string name="Navigate_back">Back</string>
+    <string name="More_options">More options</string>
 </resources>

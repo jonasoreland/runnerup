@@ -19,18 +19,12 @@ package org.runnerup.view;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.view.Window;
 import androidx.activity.EdgeToEdge;
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.OnApplyWindowInsetsListener;
-import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.FragmentContainerView;
 import org.runnerup.R;
-import org.runnerup.widget.WidgetUtil;
 
 public class AudioCueSettingsActivity extends AppCompatActivity {
   public static final String SUFFIX = "_audio_cues";
@@ -41,8 +35,10 @@ public class AudioCueSettingsActivity extends AppCompatActivity {
     WindowCompat.getInsetsController(window, window.getDecorView())
         .setAppearanceLightStatusBars(false);
     super.onCreate(savedInstanceState);
-    WidgetUtil.addLegacyOverflowButton(window);
-    setContentView(R.layout.settings_activity);
+
+    FragmentContainerView container = new FragmentContainerView(this);
+    container.setId(R.id.settings_fragment_container);
+    setContentView(container);
 
     Intent intent = getIntent();
     String settingsName = intent.getStringExtra("name");
@@ -61,18 +57,5 @@ public class AudioCueSettingsActivity extends AppCompatActivity {
           .replace(R.id.settings_fragment_container, AudioCueSettingsFragment.class, bundle)
           .commit();
     }
-
-    ViewCompat.setOnApplyWindowInsetsListener(
-        findViewById(R.id.settings_fragment_container),
-        new OnApplyWindowInsetsListener() {
-          @NonNull
-          @Override
-          public WindowInsetsCompat onApplyWindowInsets(
-              @NonNull View v, @NonNull WindowInsetsCompat windowInsets) {
-            Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
-            return WindowInsetsCompat.CONSUMED;
-          }
-        });
   }
 }

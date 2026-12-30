@@ -50,6 +50,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 import org.runnerup.R;
 import org.runnerup.common.util.Constants;
 import org.runnerup.db.entities.LocationEntity;
@@ -61,7 +62,7 @@ public class GraphWrapper implements Constants {
   private final LinearLayout graphTab;
   private final HRZonesBar hrzonesBar;
   private final Formatter formatter;
-  private final LinearLayout hrzonesBarLayout;
+  private final Consumer<Boolean> onHrZonesLoaded;
   private final LoadParam loadParam;
 
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -76,13 +77,15 @@ public class GraphWrapper implements Constants {
   public GraphWrapper(
       Context context,
       LinearLayout graphTab,
-      LinearLayout hrzonesBarLayout,
+      HRZonesBar hrzonesBar,
+      Consumer<Boolean> onHrZonesLoaded,
       final Formatter formatter,
       SQLiteDatabase mDB,
       long mID,
       boolean use_distance_as_x) {
     this.graphTab = graphTab;
-    this.hrzonesBarLayout = hrzonesBarLayout;
+    this.hrzonesBar = hrzonesBar;
+    this.onHrZonesLoaded = onHrZonesLoaded;
     this.formatter = formatter;
 
     this.distanceXAxis =
@@ -159,7 +162,6 @@ public class GraphWrapper implements Constants {
     this.loadParam = new LoadParam(context, mDB, mID);
 
     chart = new LineChart(context);
-    hrzonesBar = new HRZonesBar(context);
     loadGraph();
   }
 
@@ -231,13 +233,7 @@ public class GraphWrapper implements Constants {
     LayoutParams layout = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
 
     graphTab.addView(chart, layout);
-    hrzonesBarLayout.removeView(hrzonesBar);
-    if (graphData.HasHRZHist()) {
-      hrzonesBarLayout.setVisibility(View.VISIBLE);
-      hrzonesBarLayout.addView(hrzonesBar);
-    } else {
-      hrzonesBarLayout.setVisibility(View.GONE);
-    }
+    onHrZonesLoaded.accept(graphData.HasHRZHist());
 
     // Add legend container to top of the view
     LinearLayout legend = new LinearLayout(graphTab.getContext());

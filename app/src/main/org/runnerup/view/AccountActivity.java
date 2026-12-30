@@ -19,38 +19,23 @@ package org.runnerup.view;
 
 import android.content.ContentValues;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.res.Resources;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
-import android.view.Menu;
-import android.view.MenuItem;
-import android.view.View;
-import android.view.View.OnClickListener;
 import android.view.Window;
-import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.CompoundButton;
-import android.widget.CompoundButton.OnCheckedChangeListener;
-import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.TableLayout;
-import android.widget.TableRow;
-import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.WindowCompat;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
-import java.util.ArrayList;
 import org.runnerup.R;
 import org.runnerup.common.util.Constants;
 import org.runnerup.db.DBHelper;
@@ -59,19 +44,78 @@ import org.runnerup.export.RunnerUpLiveSynchronizer;
 import org.runnerup.export.SyncManager;
 import org.runnerup.export.Synchronizer;
 import org.runnerup.util.Bitfield;
-import org.runnerup.util.ViewUtil;
-import org.runnerup.widget.WidgetUtil;
 import org.runnerup.workout.FileFormats;
 
 public class AccountActivity extends AppCompatActivity implements Constants {
   private String mSynchronizerName = null;
   private SQLiteDatabase mDB = null;
-  private final ArrayList<Cursor> mCursors = new ArrayList<>();
 
   private long flags;
-  private FileFormats format;
   private SyncManager syncManager = null;
-  private EditText mRunnerUpLiveApiAddress = null;
+  private AccountViewModel viewModel = null;
+
+  private final AccountScreenActions screenActions =
+      new AccountScreenActions() {
+        @Override
+        public void onNavigateUp() {
+          // Same as the up button of an action bar
+          onSupportNavigateUp();
+        }
+
+        @Override
+        public void onOpenUrl(@NonNull String url) {
+          openUrl(url);
+        }
+
+        @Override
+        public void onLiveAddressChanged(@NonNull String address) {
+          viewModel.setLiveAddress(address);
+        }
+
+        @Override
+        public void onAutomaticUploadChanged(boolean enabled) {
+          viewModel.setAutomaticUpload(enabled);
+          saveFlag(DB.ACCOUNT.FLAG_UPLOAD, enabled);
+        }
+
+        @Override
+        public void onFormatChanged(@NonNull FileFormats.Format format, boolean enabled) {
+          saveFormat(format, enabled);
+        }
+
+        @Override
+        public void onLiveChanged(boolean enabled) {
+          viewModel.setLive(enabled);
+          saveFlag(DB.ACCOUNT.FLAG_LIVE, enabled);
+        }
+
+        @Override
+        public void onClearUploads() {
+          clearUploads();
+        }
+
+        @Override
+        public void onUpload() {
+          openUploads(SyncManager.SyncMode.UPLOAD);
+        }
+
+        @Override
+        public void onDownload() {
+          openUploads(SyncManager.SyncMode.DOWNLOAD);
+        }
+
+        @Override
+        public void onDisconnect() {
+          disconnect();
+        }
+
+        @Override
+        public void onOk() {
+          saveLiveAddress();
+          finish();
+        }
+      };
+
   private final ActivityResultLauncher<Intent> uploadActivityLauncher =
       registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {});
 
@@ -83,326 +127,160 @@ public class AccountActivity extends AppCompatActivity implements Constants {
     WindowCompat.getInsetsController(window, window.getDecorView())
         .setAppearanceLightStatusBars(false);
     super.onCreate(savedInstanceState);
-    setContentView(R.layout.account);
-
-    WidgetUtil.addLegacyOverflowButton(window);
 
     Intent intent = getIntent();
     mSynchronizerName = intent.getStringExtra("synchronizer");
 
     mDB = DBHelper.getReadableDatabase(this);
     syncManager = new SyncManager(this);
+    viewModel = new ViewModelProvider(this).get(AccountViewModel.class);
     fillData();
 
-    Synchronizer synchronizer = syncManager.getSynchronizerByName(mSynchronizerName);
-    if (synchronizer == null) {
-      return;
-    }
-
-    {
-      Button btn = findViewById(R.id.ok_account_button);
-      btn.setOnClickListener(okButtonClick);
-    }
-
-    {
-      Button btn = findViewById(R.id.account_upload_button);
-      btn.setOnClickListener(uploadButtonClick);
-    }
-
-    {
-      Button btn = findViewById(R.id.account_download_button);
-      if (synchronizer.checkSupport(Synchronizer.Feature.ACTIVITY_LIST)
-          && synchronizer.checkSupport(Synchronizer.Feature.GET_ACTIVITY)) {
-        btn.setOnClickListener(downloadButtonClick);
-      } else {
-        btn.setVisibility(View.GONE);
-      }
-    }
-
-    {
-      Button btn = findViewById(R.id.disconnect_account_button);
-      btn.setOnClickListener(disconnectButtonClick);
-    }
-
-    ViewUtil.Insets(findViewById(R.id.account_rootview), false);
+    setContentView(
+        new AccountComposeHost(this, viewModel.getUiState(), screenActions).getComposeView());
   }
 
   @Override
   public void onDestroy() {
     super.onDestroy();
-    for (Cursor c : mCursors) {
-      c.close();
-    }
     DBHelper.closeDB(mDB);
-    mCursors.clear();
     syncManager.close();
   }
 
   private void fillData() {
     // Fields from the database (projection)
-    // Must include the _id column for the adapter to work
     String[] from =
         new String[] {
           "_id", DB.ACCOUNT.NAME, DB.ACCOUNT.FLAGS, DB.ACCOUNT.FORMAT, DB.ACCOUNT.AUTH_CONFIG
         };
 
     String[] args = {mSynchronizerName};
-    Cursor c = mDB.query(DB.ACCOUNT.TABLE, from, DB.ACCOUNT.NAME + " = ?", args, null, null, null);
-
-    if (c.moveToFirst()) {
-      Synchronizer synchronizer;
-      {
-        ContentValues tmp = DBHelper.get(c);
-        synchronizer = syncManager.add(tmp);
-        flags = tmp.getAsLong(DB.ACCOUNT.FLAGS);
-        format = new FileFormats(tmp.getAsString(DB.ACCOUNT.FORMAT));
-        if (synchronizer == null) {
-          return;
-        }
+    ContentValues values;
+    try (Cursor c =
+        mDB.query(DB.ACCOUNT.TABLE, from, DB.ACCOUNT.NAME + " = ?", args, null, null, null)) {
+      if (!c.moveToFirst()) {
+        return;
       }
+      values = DBHelper.get(c);
+    }
+    Synchronizer synchronizer = syncManager.add(values);
+    flags = values.getAsLong(DB.ACCOUNT.FLAGS);
+    if (synchronizer == null) {
+      return;
+    }
 
-      {
-        ImageView im = findViewById(R.id.account_icon);
-        TextView tv = findViewById(R.id.account_name);
-        if (synchronizer.getIconId() == 0 || mSynchronizerName.equals(FileSynchronizer.NAME)) {
-          if (!TextUtils.isEmpty(synchronizer.getPublicUrl())) {
-            tv.setText(synchronizer.getPublicUrl());
-            tv.setTag(synchronizer.getPublicUrl());
+    String url =
+        TextUtils.isEmpty(synchronizer.getPublicUrl()) ? null : synchronizer.getPublicUrl();
+    boolean isFile = synchronizer.getName().equals(FileSynchronizer.NAME);
+    boolean showIcon = synchronizer.getIconId() != 0 && !isFile;
+    viewModel.setAccount(
+        new AccountUiState(
+            showIcon || url == null ? synchronizer.getName() : url,
+            showIcon ? synchronizer.getIconId() : null,
             // FileSynchronizer: SDK 24 requires the file URI to be handled as FileProvider
             // Something like OI File Manager is needed too
-            if (!synchronizer.getName().equals(FileSynchronizer.NAME)) {
-              tv.setOnClickListener(urlButtonClick);
-            }
-          } else {
-            tv.setText(synchronizer.getName());
-          }
-          im.setVisibility(View.GONE);
-          tv.setVisibility(View.VISIBLE);
-        } else {
-          im.setImageDrawable(AppCompatResources.getDrawable(this, synchronizer.getIconId()));
-          if (!TextUtils.isEmpty(synchronizer.getPublicUrl())) {
-            im.setTag(synchronizer.getPublicUrl());
-            im.setOnClickListener(urlButtonClick);
-          }
-          im.setVisibility(View.VISIBLE);
-          tv.setVisibility(View.GONE);
-        }
-      }
+            isFile ? null : url,
+            synchronizer.getName().equals(RunnerUpLiveSynchronizer.NAME) ? getLiveAddress() : null,
+            synchronizer.checkSupport(Synchronizer.Feature.UPLOAD)
+                ? Bitfield.test(flags, DB.ACCOUNT.FLAG_UPLOAD)
+                : null,
+            synchronizer.checkSupport(Synchronizer.Feature.FILE_FORMAT)
+                ? new FileFormatSelection(
+                    new FileFormats(values.getAsString(DB.ACCOUNT.FORMAT)).toString())
+                : null,
+            synchronizer.checkSupport(Synchronizer.Feature.LIVE)
+                ? Bitfield.test(flags, DB.ACCOUNT.FLAG_LIVE)
+                : null,
+            synchronizer.checkSupport(Synchronizer.Feature.ACTIVITY_LIST)
+                && synchronizer.checkSupport(Synchronizer.Feature.GET_ACTIVITY)));
+  }
 
-      if (synchronizer.getName().equals(RunnerUpLiveSynchronizer.NAME)) {
-        final SharedPreferences prefs =
-            PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext());
-        final Resources res = this.getResources();
-        final String POST_URL = "http://weide.devsparkles.se/api/Resource/";
-        String postUrl =
-            prefs.getString(res.getString(R.string.pref_runneruplive_serveradress), POST_URL);
+  private String getLiveAddress() {
+    final String POST_URL = "http://weide.devsparkles.se/api/Resource/";
+    return PreferenceManager.getDefaultSharedPreferences(this)
+        .getString(getString(R.string.pref_runneruplive_serveradress), POST_URL);
+  }
 
-        mRunnerUpLiveApiAddress = new EditText(this.getApplicationContext());
-        mRunnerUpLiveApiAddress.setSingleLine();
-        mRunnerUpLiveApiAddress.setText(postUrl, TextView.BufferType.EDITABLE);
-        addRow(
-            getResources().getString(org.runnerup.common.R.string.RunnerUp_live_address) + ":",
-            mRunnerUpLiveApiAddress);
-      }
-
-      if (synchronizer.checkSupport(Synchronizer.Feature.UPLOAD)) {
-        CheckBox cb = new CheckBox(this);
-        cb.setTag(DB.ACCOUNT.FLAG_UPLOAD);
-        cb.setChecked(Bitfield.test(flags, DB.ACCOUNT.FLAG_UPLOAD));
-        cb.setOnCheckedChangeListener(sendCBChecked);
-        cb.setMinimumHeight(48);
-        cb.setMinimumWidth(48);
-        addRow(getResources().getString(org.runnerup.common.R.string.Automatic_upload), cb);
-      } else {
-        Button btn = findViewById(R.id.account_upload_button);
-        btn.setVisibility(View.GONE);
-      }
-
-      if (synchronizer.checkSupport(Synchronizer.Feature.FILE_FORMAT)) {
-        // Add file format checkboxes
-        addRow(getResources().getString(org.runnerup.common.R.string.File_format), null);
-        for (FileFormats.Format f : FileFormats.ALL_FORMATS) {
-          CheckBox cb = new CheckBox(this);
-          cb.setChecked(format.contains(f));
-          cb.setTag(f);
-          cb.setOnCheckedChangeListener(sendCBChecked);
-          cb.setMinimumHeight(48);
-          cb.setMinimumWidth(48);
-          addRow(f.getName(), cb);
-        }
-      }
-
-      if (synchronizer.checkSupport(Synchronizer.Feature.LIVE)) {
-        CheckBox cb = new CheckBox(this);
-        cb.setTag(DB.ACCOUNT.FLAG_LIVE);
-        cb.setChecked(Bitfield.test(flags, DB.ACCOUNT.FLAG_LIVE));
-        cb.setOnCheckedChangeListener(sendCBChecked);
-        addRow(getResources().getString(org.runnerup.common.R.string.Live), cb);
-      }
+  private void saveLiveAddress() {
+    String address = viewModel.getUiState().getValue().getLiveAddress();
+    if (address != null) {
+      PreferenceManager.getDefaultSharedPreferences(this)
+          .edit()
+          .putString(getString(R.string.pref_runneruplive_serveradress), address)
+          .apply();
     }
-    mCursors.add(c);
   }
 
-  private void addRow(String string, View btn) {
-    TableLayout table = findViewById(R.id.account_table);
-    TableRow row = new TableRow(this);
-    row.setMinimumHeight(48);
-    row.setMinimumWidth(48);
-    TextView title = new TextView(this);
-    title.setText(string);
-    row.addView(title);
-    if (btn != null) row.addView(btn);
-    table.addView(row);
+  private void clearUploads() {
+    new AlertDialog.Builder(AccountActivity.this)
+        .setTitle(org.runnerup.common.R.string.Clear_uploads)
+        .setMessage(org.runnerup.common.R.string.Clear_uploads_from_phone)
+        .setPositiveButton(
+            org.runnerup.common.R.string.OK,
+            (dialog, which) -> syncManager.clearUploadsByName(callback, mSynchronizerName))
+        .setNegativeButton(
+            org.runnerup.common.R.string.Cancel,
+            // Do nothing but close the dialog
+            (dialog, which) -> dialog.dismiss())
+        .show();
   }
 
-  @Override
-  public boolean onCreateOptionsMenu(Menu menu) {
-    getMenuInflater().inflate(R.menu.account_menu, menu);
-    return true;
+  private void openUploads(SyncManager.SyncMode mode) {
+    final Intent intent = new Intent(AccountActivity.this, UploadActivity.class);
+    intent.putExtra("synchronizer", mSynchronizerName);
+    intent.putExtra("mode", mode.name());
+    uploadActivityLauncher.launch(intent);
   }
 
-  @Override
-  public boolean onOptionsItemSelected(MenuItem item) {
-    int id = item.getItemId();
-    if (id == R.id.menu_clear_uploads) {
-      clearUploadsButtonClick.onClick(null);
-    } else if (id == R.id.menu_upload_workouts) {
-      uploadButtonClick.onClick(null);
-    } else if (id == R.id.menu_disconnect_account) {
-      disconnectButtonClick.onClick(null);
-    } else if (id == android.R.id.home) {
-      return super.onOptionsItemSelected(item);
+  private void openUrl(String url) {
+    final Intent intent = new Intent(Intent.ACTION_VIEW).setData(Uri.parse(url));
+    try {
+      startActivity(intent);
+    } catch (Exception e) {
+      Log.e(getClass().getName(), "No handler for file intent installed", e);
     }
-
-    return true;
   }
 
-  private final OnClickListener clearUploadsButtonClick =
-      new OnClickListener() {
-        @Override
-        public void onClick(View v) {
-          new AlertDialog.Builder(AccountActivity.this)
-              .setTitle(org.runnerup.common.R.string.Clear_uploads)
-              .setMessage(org.runnerup.common.R.string.Clear_uploads_from_phone)
-              .setPositiveButton(
-                  org.runnerup.common.R.string.OK,
-                  (dialog, which) -> syncManager.clearUploadsByName(callback, mSynchronizerName))
-              .setNegativeButton(
-                  org.runnerup.common.R.string.Cancel,
-                  // Do nothing but close the dialog
-                  (dialog, which) -> dialog.dismiss())
-              .show();
-        }
-      };
+  private void saveFlag(int flag, boolean enabled) {
+    flags = Bitfield.set(flags, flag, enabled);
+    ContentValues values = new ContentValues();
+    values.put(DB.ACCOUNT.FLAGS, flags);
+    updateAccount(values);
+  }
 
-  private final OnClickListener uploadButtonClick =
-      v -> {
-        final Intent intent = new Intent(AccountActivity.this, UploadActivity.class);
-        intent.putExtra("synchronizer", mSynchronizerName);
-        intent.putExtra("mode", SyncManager.SyncMode.UPLOAD.name());
-        uploadActivityLauncher.launch(intent);
-      };
+  private void saveFormat(FileFormats.Format format, boolean enabled) {
+    String formats = viewModel.setFormat(format, enabled);
+    if (formats == null) {
+      Toast.makeText(this, org.runnerup.common.R.string.File_need_one_format, Toast.LENGTH_SHORT)
+          .show();
+      return;
+    }
+    ContentValues values = new ContentValues();
+    values.put(DB.ACCOUNT.FORMAT, formats);
+    updateAccount(values);
+  }
 
-  private final OnClickListener downloadButtonClick =
-      v -> {
-        final Intent intent = new Intent(AccountActivity.this, UploadActivity.class);
-        intent.putExtra("synchronizer", mSynchronizerName);
-        intent.putExtra("mode", SyncManager.SyncMode.DOWNLOAD.name());
-        uploadActivityLauncher.launch(intent);
-      };
+  private void updateAccount(ContentValues values) {
+    String[] args = {mSynchronizerName};
+    mDB.update(DB.ACCOUNT.TABLE, values, "name = ?", args);
+  }
 
-  private final OnClickListener urlButtonClick =
-      new OnClickListener() {
-        @Override
-        public void onClick(View v) {
-          final Intent intent =
-              new Intent(Intent.ACTION_VIEW).setData(Uri.parse((String) v.getTag()));
-          try {
-            startActivity(intent);
-          } catch (Exception e) {
-            Log.e(getClass().getName(), "No handler for file intent installed", e);
-          }
-        }
-      };
-
-  private final OnCheckedChangeListener sendCBChecked =
-      new OnCheckedChangeListener() {
-        @Override
-        public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-          ContentValues tmp = new ContentValues();
-          Object flag = buttonView.getTag();
-          if (flag instanceof FileFormats.Format) {
-            if (isChecked) {
-              format.add((FileFormats.Format) flag);
-            } else {
-              format.remove((FileFormats.Format) flag);
-              // At least one format needed
-              if (TextUtils.isEmpty(format.toString())) {
-                // Recheck unchecked format
-                format.add((FileFormats.Format) flag);
-                buttonView.setChecked(true);
-                Toast.makeText(
-                        getApplicationContext(),
-                        getResources().getString(org.runnerup.common.R.string.File_need_one_format),
-                        Toast.LENGTH_SHORT)
-                    .show();
-              }
-            }
-            tmp.put(DB.ACCOUNT.FORMAT, format.toString());
-          } else {
-            switch ((int) flag) {
-              case DB.ACCOUNT.FLAG_UPLOAD:
-              case DB.ACCOUNT.FLAG_LIVE:
-                flags = Bitfield.set(flags, (Integer) flag, isChecked);
-                break;
-            }
-            tmp.put(DB.ACCOUNT.FLAGS, flags);
-          }
-          String[] args = {mSynchronizerName};
-          mDB.update(DB.ACCOUNT.TABLE, tmp, "name = ?", args);
-        }
-      };
-
-  private final OnClickListener okButtonClick =
-      v -> {
-        if (mRunnerUpLiveApiAddress != null) {
-          final SharedPreferences prefs =
-              PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
-          final Resources res = getResources();
-
-          prefs
-              .edit()
-              .putString(
-                  res.getString(R.string.pref_runneruplive_serveradress),
-                  mRunnerUpLiveApiAddress.getText().toString())
-              .apply();
-          mRunnerUpLiveApiAddress = null;
-        }
-        finish();
-      };
-
-  private final OnClickListener disconnectButtonClick =
-      new OnClickListener() {
-        public void onClick(View v) {
-          final CharSequence[] items = {
-            getString(org.runnerup.common.R.string.Clear_uploads_from_phone)
-          };
-          final boolean[] selected = {true};
-          new AlertDialog.Builder(AccountActivity.this)
-              .setTitle(org.runnerup.common.R.string.Disconnect_account)
-              .setPositiveButton(
-                  org.runnerup.common.R.string.OK,
-                  (dialog, which) ->
-                      syncManager.disableSynchronizer(
-                          disconnectCallback, mSynchronizerName, selected[0]))
-              .setNegativeButton(
-                  org.runnerup.common.R.string.Cancel,
-                  // Do nothing but close the dialog
-                  (dialog, which) -> dialog.dismiss())
-              .setMultiChoiceItems(items, selected, (arg0, arg1, arg2) -> selected[arg1] = arg2)
-              .show();
-        }
-      };
+  private void disconnect() {
+    final CharSequence[] items = {getString(org.runnerup.common.R.string.Clear_uploads_from_phone)};
+    final boolean[] selected = {true};
+    new AlertDialog.Builder(AccountActivity.this)
+        .setTitle(org.runnerup.common.R.string.Disconnect_account)
+        .setPositiveButton(
+            org.runnerup.common.R.string.OK,
+            (dialog, which) ->
+                syncManager.disableSynchronizer(disconnectCallback, mSynchronizerName, selected[0]))
+        .setNegativeButton(
+            org.runnerup.common.R.string.Cancel,
+            // Do nothing but close the dialog
+            (dialog, which) -> dialog.dismiss())
+        .setMultiChoiceItems(items, selected, (arg0, arg1, arg2) -> selected[arg1] = arg2)
+        .show();
+  }
 
   private final SyncManager.Callback callback = (synchronizerName, status) -> {};
 
