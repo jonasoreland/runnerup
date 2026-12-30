@@ -94,6 +94,10 @@
   <string name="Username">Användarnamn</string>
   <string name="Password">Lösenord</string>
   <string name="Show_password">Visa lösenord</string>
+  <string name="API_key">API nyckel</string>
+  <string name="Show_API_key">Visa API nyckel</string>
+  <string name="Endurain_auth_notice">Skapa en API nyckel i Endurain med behörighet activities:upload.
+mata sedan in din Endurain address (https) samt nyckeln.</string>
   <string name="intensity">intensitet</string>
   <string name="Step_intensity">Intensitet</string>
   <string name="Low_pace">Lågt tempo</string>

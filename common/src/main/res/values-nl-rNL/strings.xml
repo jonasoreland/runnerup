@@ -1,19 +1,19 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!--~ Copyright (C) 2014 jonas.oreland@gmail.com
-  ~
-  ~  This program is free software: you can redistribute it and/or modify
-  ~  it under the terms of the GNU General Public License as published by
-  ~  the Free Software Foundation, either version 3 of the License, or
-  ~  (at your option) any later version.
-  ~
-  ~  This program is distributed in the hope that it will be useful,
-  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~  GNU General Public License for more details.
-  ~
-  ~  You should have received a copy of the GNU General Public License
-  ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
+    ~
+    ~  This program is free software: you can redistribute it and/or modify
+    ~  it under the terms of the GNU General Public License as published by
+    ~  the Free Software Foundation, either version 3 of the License, or
+    ~  (at your option) any later version.
+    ~
+    ~  This program is distributed in the hope that it will be useful,
+    ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+    ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    ~  GNU General Public License for more details.
+    ~
+    ~  You should have received a copy of the GNU General Public License
+    ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
   <!--metrics stuff-->
   <string name="metrics_distance_km">km</string>
   <string name="metrics_distance_mi">mi</string>
@@ -171,11 +171,10 @@
   <string name="Autolap_basic_summary">Autolap voor basisworkouts</string>
   <string name="Add_countdown_after_step_that_ends_with_user_press">Tel af na indrukken toets</string>
   <string name="Step_countdown_time_s">Aftellen tot staptijd (s)</string>
-  <string name="Smooth_pace_graph">Gladde tempo grafiek</string>
-  <string name="Smooth_pace_filters">Gladde tempo filter(s)</string>
+  <string name="Smooth_pace_graph" tools:ignore="MissingTranslation">Gladde tempo grafiek</string>
+  <string name="Smooth_pace_filters" tools:ignore="MissingTranslation">Gladde tempo filter(s)</string>
   <string name="Poll_interval_ms">Gps-opvraaginterval (ms)</string>
   <string name="Poll_distance_m">Gps-opvraagafstand (m)</string>
-  <string name="Adjust_altitude">Pas gps aan met geoid (EGM96)</string>
   <string name="Export">Exporteren</string>
   <string name="Import">Importeren</string>
   <string name="Experimental_HRM_devices">Experimentele HRM-apparaten</string>
@@ -188,7 +187,6 @@
   <string name="Cue_interval_s">Cue-interval (s)</string>
   <string name="Distance_triggered_audio_cue">Afstandstrigger</string>
   <string name="Distance_triggered_audio_cue_summary">Periodieke feedback</string>
-  <string name="Cue_intervall_m">Cue-interval (m)</string>
   <string name="End_of_lap_audio_cue">Einde van ronde</string>
   <string name="Mute_music_during_audio_cues">Demp muziek audiocue</string>
   <string name="Cue_information">Cue-informatie</string>

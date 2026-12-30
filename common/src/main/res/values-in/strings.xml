@@ -1,19 +1,19 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!--~ Copyright (C) 2014 jonas.oreland@gmail.com
-  ~
-  ~  This program is free software: you can redistribute it and/or modify
-  ~  it under the terms of the GNU General Public License as published by
-  ~  the Free Software Foundation, either version 3 of the License, or
-  ~  (at your option) any later version.
-  ~
-  ~  This program is distributed in the hope that it will be useful,
-  ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~  GNU General Public License for more details.
-  ~
-  ~  You should have received a copy of the GNU General Public License
-  ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
+    ~
+    ~  This program is free software: you can redistribute it and/or modify
+    ~  it under the terms of the GNU General Public License as published by
+    ~  the Free Software Foundation, either version 3 of the License, or
+    ~  (at your option) any later version.
+    ~
+    ~  This program is distributed in the hope that it will be useful,
+    ~  but WITHOUT ANY WARRANTY; without even the implied warranty of
+    ~  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    ~  GNU General Public License for more details.
+    ~
+    ~  You should have received a copy of the GNU General Public License
+    ~  along with this program.  If not, see <http://www.gnu.org/licenses/>.-->
   <!--metrics stuff-->
   <string name="metrics_distance_km">km</string>
   <string name="metrics_distance_mi">mil</string>
@@ -134,8 +134,8 @@
   <string name="RunnerUp_live_address">Alamat RunnerUpLive</string>
   <string name="Autopause_after_s">Jeda otomatis setelah (d)</string>
   <string name="Step_countdown_time_s">Waktu langkah hitung mundur (d)</string>
-  <string name="Smooth_pace_graph">Grafik ritme dipoles</string>
-  <string name="Smooth_pace_filters">Poles filter ritme</string>
+  <string name="Smooth_pace_graph" tools:ignore="MissingTranslation">Grafik ritme dipoles</string>
+  <string name="Smooth_pace_filters" tools:ignore="MissingTranslation">Poles filter ritme</string>
   <string name="Poll_interval_ms">Interval pengambilan data (md)</string>
   <string name="Poll_distance_m">Jarak pengambilan data (m)</string>
   <string name="Export">Ekspor</string>
@@ -146,7 +146,6 @@
   <string name="About_RunnerUp">Tentang RunnerUp</string>
   <string name="Triggers">Picu</string>
   <string name="Cue_interval_s">Interval isyarat</string>
-  <string name="Cue_intervall_m">Interval isyarat (m)</string>
   <string name="Mute_music_during_audio_cues">Jeda musik ketika ada isyarat suara</string>
   <string name="Cue_information">Informasi isyarat</string>
   <string name="Total_distance">Jarak total</string>
@@ -218,4 +217,5 @@
   <string name="Autopause_category">Jeda otomatis</string>
   <string name="Target_category">Pelatih target</string>
   <string name="Activity_ongoing">Aktivitas berjalan</string>
+  <!--Name of sports, these deprecate array.sportEntries-->
 </resources>
