@@ -31,6 +31,7 @@ import android.provider.OpenableColumns;
 import android.util.Log;
 import android.util.Pair;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -204,13 +205,20 @@ public class ActivityProvider extends ContentProvider {
   }
 
   @Override
-  public Cursor query(@NonNull Uri uri, String[] projection, String s, String[] as1, String s1) {
+  public Cursor query(
+      @NonNull Uri uri,
+      @Nullable String[] projection,
+      @Nullable String selection,
+      @Nullable String[] selectionArgs,
+      @Nullable String sortOrder) {
     if (projection == null) {
       projection = new String[] {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
     }
+
     String[] cols = new String[projection.length];
     Object[] values = new Object[projection.length];
     int i = 0;
+
     for (String col : projection) {
       if (OpenableColumns.DISPLAY_NAME.equals(col)) {
         cols[i] = OpenableColumns.DISPLAY_NAME;
@@ -222,9 +230,11 @@ public class ActivityProvider extends ContentProvider {
         values[i++] = name;
       } else if (OpenableColumns.SIZE.equals(col)) {
         cols[i] = OpenableColumns.SIZE;
-        values[i++] = 0L;
+        // Size unknown
+        values[i++] = null;
       }
     }
+
     cols = Arrays.copyOf(cols, i);
     values = Arrays.copyOf(values, i);
     MatrixCursor cursor = new MatrixCursor(cols, 1);

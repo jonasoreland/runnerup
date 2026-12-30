@@ -27,6 +27,7 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.Arrays;
@@ -107,28 +108,36 @@ public class WorkoutFileProvider extends ContentProvider {
   }
 
   @Override
-  public Cursor query(@NonNull Uri uri, String[] projection, String s, String[] as1, String s1) {
+  public Cursor query(
+      @NonNull Uri uri,
+      @Nullable String[] projection,
+      @Nullable String selection,
+      @Nullable String[] selectionArgs,
+      @Nullable String sortOrder) {
     if (projection == null) {
       projection = new String[] {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
     }
+
+    String lastSegment = uri.getLastPathSegment();
     String[] cols = new String[projection.length];
     Object[] values = new Object[projection.length];
     int i = 0;
+
     for (String col : projection) {
       if (OpenableColumns.DISPLAY_NAME.equals(col)) {
         cols[i] = OpenableColumns.DISPLAY_NAME;
-        String name = uri.getLastPathSegment();
-        if (name == null || name.isEmpty()) {
-          name = "workout.json";
-        }
-        values[i++] = name;
+        values[i++] = (lastSegment == null || lastSegment.isEmpty()) ? "workout.json" : lastSegment;
       } else if (OpenableColumns.SIZE.equals(col)) {
         cols[i] = OpenableColumns.SIZE;
         Context ctx = getContext();
-        File file = ctx != null ? WorkoutSerializer.getFile(ctx, uri.getLastPathSegment()) : null;
-        values[i++] = (file != null && file.exists()) ? file.length() : 0L;
+        File file =
+            (ctx != null && lastSegment != null)
+                ? WorkoutSerializer.getFile(ctx, lastSegment)
+                : null;
+        values[i++] = (file != null && file.exists()) ? file.length() : null;
       }
     }
+
     cols = Arrays.copyOf(cols, i);
     values = Arrays.copyOf(values, i);
     MatrixCursor cursor = new MatrixCursor(cols, 1);
