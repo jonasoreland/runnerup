@@ -55,6 +55,7 @@ import androidx.cursoradapter.widget.CursorAdapter;
 import androidx.loader.app.LoaderManager;
 import androidx.loader.app.LoaderManager.LoaderCallbacks;
 import androidx.loader.content.Loader;
+import java.util.Objects;
 import org.runnerup.R;
 import org.runnerup.common.util.Constants;
 import org.runnerup.db.DBHelper;
@@ -132,7 +133,7 @@ public class AccountListActivity extends AppCompatActivity
 
     listView.setOnItemClickListener(configureItemClick);
 
-    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+    Objects.requireNonNull(getSupportActionBar()).setDisplayHomeAsUpEnabled(true);
     ViewUtil.Insets(findViewById(R.id.account_list_view), true);
   }
 

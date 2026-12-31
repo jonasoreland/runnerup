@@ -28,7 +28,6 @@ import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.res.AssetManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 import android.os.Bundle;
@@ -178,35 +177,6 @@ public class MainLayout extends AppCompatActivity {
 
     // Import workouts/schemes. No permission needed
     handleBundled(getApplicationContext().getAssets(), "bundled", getFilesDir().getPath() + "/..");
-
-    // if we were called from an intent-filter because user opened "runnerup.db.export", load it
-    final String filePath;
-    final Uri data = getIntent().getData();
-    if (data != null) {
-      if ("content".equals(data.getScheme())) {
-        Cursor cursor =
-            this.getContentResolver()
-                .query(
-                    data,
-                    new String[] {android.provider.MediaStore.Images.ImageColumns.DATA},
-                    null,
-                    null,
-                    null);
-        cursor.moveToFirst();
-        filePath = cursor.getString(0);
-        cursor.close();
-      } else {
-        filePath = data.getPath();
-      }
-    } else {
-      filePath = null;
-    }
-
-    if (filePath != null) {
-      // No check for permissions or that this is within scooped storage (>=SDK29)
-      Log.i(getClass().getSimpleName(), "Importing database from " + filePath);
-      DBHelper.importDatabase(MainLayout.this, Uri.parse(filePath));
-    }
 
     // Apply system bars insets to avoid UI overlap
     ViewUtil.Insets(findViewById(R.id.main_root), true);
