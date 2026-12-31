@@ -102,19 +102,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-            <intent-filter android:autoVerify="false">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:mimeType="application/octet-stream"
-                    android:scheme="http" />
-                <data android:host="*" />
-                <data android:path="/runnerup.db.export" />
-            </intent-filter>
         </activity>
 
         <activity
@@ -131,10 +118,6 @@
             android:configChanges="orientation|screenSize|uiMode"
             android:parentActivityName=".view.MainLayout"
             android:theme="@style/AppTheme.NoActionBar">
-            <!-- Parent activity meta-data to support 4.0 and lower -->
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".view.MainLayout" />
         </activity>
 
         <activity
@@ -142,10 +125,6 @@
             android:label="@string/Manual_activity_title"
             android:parentActivityName=".view.MainLayout"
             android:theme="@style/AppTheme">
-            <!-- Parent activity meta-data to support 4.0 and lower -->
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".view.MainLayout" />
         </activity>
 
         <activity
@@ -153,20 +132,12 @@
             android:label="@string/Configure_accounts"
             android:parentActivityName=".view.MainLayout"
             android:theme="@style/AppTheme">
-            <!-- Parent activity meta-data to support 4.0 and lower -->
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".view.MainLayout" />
         </activity>
 
         <activity
             android:name=".view.AccountActivity"
             android:parentActivityName=".view.AccountListActivity"
             android:theme="@style/AppTheme">
-            <!-- Parent activity meta-data to support 4.0 and lower -->
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".view.AccountListActivity" />
         </activity>
 
         <activity
@@ -179,10 +150,6 @@
             android:label="@string/Manage_workouts"
             android:parentActivityName=".view.MainLayout"
             android:theme="@style/AppTheme">
-            <!-- Parent activity meta-data to support 4.0 and lower -->
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".view.MainLayout" />
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.EDIT" />
@@ -220,10 +187,6 @@
             android:name=".export.oauth2client.OAuth2Activity"
             android:parentActivityName=".view.AccountListActivity"
             android:theme="@style/AppTheme">
-            <!-- Parent activity meta-data to support 4.0 and lower -->
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".view.AccountListActivity" />
         </activity>
 
         <activity
@@ -231,10 +194,6 @@
             android:label="@string/Heart_Rate_Monitor"
             android:parentActivityName=".view.MainLayout"
             android:theme="@style/AppTheme">
-            <!-- Parent activity meta-data to support 4.0 and lower -->
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".view.MainLayout" />
         </activity>
 
         <activity
@@ -242,10 +201,6 @@
             android:label="@string/Heart_Rate_Zones"
             android:parentActivityName=".view.MainLayout"
             android:theme="@style/AppTheme">
-            <!-- Parent activity meta-data to support 4.0 and lower -->
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".view.MainLayout" />
         </activity>
 
         <service
