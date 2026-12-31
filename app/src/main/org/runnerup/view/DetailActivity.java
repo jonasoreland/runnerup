@@ -55,11 +55,8 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.graphics.Insets;
-import androidx.core.view.OnApplyWindowInsetsListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.tabs.TabLayout;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -82,6 +79,7 @@ import org.runnerup.util.Formatter;
 import org.runnerup.util.GraphWrapper;
 import org.runnerup.util.MapWrapper;
 import org.runnerup.util.SafeParse;
+import org.runnerup.util.ViewUtil;
 import org.runnerup.widget.SpinnerInterface.OnSetValueListener;
 import org.runnerup.widget.TitleSpinner;
 import org.runnerup.widget.WidgetUtil;
@@ -307,35 +305,16 @@ public class DetailActivity extends AppCompatActivity implements Constants {
               }
             });
 
-    ViewCompat.setOnApplyWindowInsetsListener(
+    ViewUtil.Insets(
         rootView,
-        new OnApplyWindowInsetsListener() {
-          @NonNull
-          @Override
-          public WindowInsetsCompat onApplyWindowInsets(
-              @NonNull View v, @NonNull WindowInsetsCompat windowInsets) {
-            Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
-            int bottomPadding =
-                saveButton.getVisibility() == View.VISIBLE
-                        || uploadButton.getVisibility() == View.VISIBLE
-                    ? insets.bottom
-                    : 0;
-            v.setPadding(insets.left, 0, insets.right, bottomPadding);
-
-            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
-            mlp.topMargin = insets.top;
-
-            View graphScroll = findViewById(R.id.tab_graph);
-            if (graphScroll != null) {
-              graphScroll.setPadding(
-                  graphScroll.getPaddingLeft(),
-                  graphScroll.getPaddingTop(),
-                  graphScroll.getPaddingRight(),
-                  Math.max(0, insets.bottom - bottomPadding));
-            }
-            return WindowInsetsCompat.CONSUMED;
-          }
-        });
+        (windowInsets, sysBars, ime) -> {
+          boolean showActions =
+              saveButton.getVisibility() == View.VISIBLE
+                  || uploadButton.getVisibility() == View.VISIBLE;
+          int bottomInset = Math.max(sysBars.bottom, ime.bottom);
+          return showActions ? bottomInset : 0;
+        },
+        findViewById(R.id.tab_graph));
 
     LinearLayout graphTabLayout = findViewById(R.id.graphview);
     LinearLayout hrzonesBarLayout = findViewById(R.id.hrzonesBarLayout);

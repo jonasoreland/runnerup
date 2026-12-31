@@ -19,17 +19,12 @@ package org.runnerup.view;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.view.Window;
 import androidx.activity.EdgeToEdge;
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.OnApplyWindowInsetsListener;
-import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import org.runnerup.R;
+import org.runnerup.util.ViewUtil;
 import org.runnerup.widget.WidgetUtil;
 
 public class AudioCueSettingsActivity extends AppCompatActivity {
@@ -62,17 +57,6 @@ public class AudioCueSettingsActivity extends AppCompatActivity {
           .commit();
     }
 
-    ViewCompat.setOnApplyWindowInsetsListener(
-        findViewById(R.id.settings_fragment_container),
-        new OnApplyWindowInsetsListener() {
-          @NonNull
-          @Override
-          public WindowInsetsCompat onApplyWindowInsets(
-              @NonNull View v, @NonNull WindowInsetsCompat windowInsets) {
-            Insets systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
-            return WindowInsetsCompat.CONSUMED;
-          }
-        });
+    ViewUtil.Insets(findViewById(R.id.settings_fragment_container));
   }
 }

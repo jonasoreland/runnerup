@@ -83,8 +83,10 @@ public class ManualActivity extends AppCompatActivity {
     manualPace = findViewById(R.id.manual_pace);
     manualPace.setVisibility(View.GONE);
     manualNotes = findViewById(R.id.manual_notes);
-
-    ViewUtil.Insets(findViewById(R.id.tab_manual), true);
+    ViewUtil.Insets(
+        findViewById(R.id.tab_manual),
+        (windowInsets, sysBars, ime) -> Math.max(sysBars.bottom, ime.bottom),
+        manualNotes);
 
     manualSport.setArrayEntries(Sport.getStringArray(getResources()));
   }
