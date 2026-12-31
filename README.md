@@ -43,7 +43,7 @@ title="See more information on Transifex.com"><img src="https://ds0k0en9abmn1.cl
 Interested in helping to translate RunnerUp? Contribute [on Transifex](https://www.transifex.com/projects/p/runner-up-android).
 
 ## License
-Unless otherwise stated, the code for this project is under GNU GPL v3. See [LICENSE](LICENSE) for more information.
+Unless otherwise stated, the code for this project is under GNU GPL v3. See [LICENCE](LICENCE) for more information.
 
 Components licensed differently are listed on the [CREDITS](CREDITS.md) page.
 
