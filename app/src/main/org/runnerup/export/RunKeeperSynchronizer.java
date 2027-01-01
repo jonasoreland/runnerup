@@ -463,9 +463,9 @@ public class RunKeeperSynchronizer extends DefaultSynchronizer
       conn.addRequestProperty(
           "Content-type", "application/vnd.com.runkeeper.NewFitnessActivity+json");
       RunKeeper rk = new RunKeeper(db, simplifier);
-      BufferedWriter w = new BufferedWriter(new OutputStreamWriter(conn.getOutputStream()));
-      rk.export(mID, w);
-      w.flush();
+      try (BufferedWriter w = new BufferedWriter(new OutputStreamWriter(conn.getOutputStream()))) {
+        rk.export(mID, w);
+      }
 
       int responseCode = conn.getResponseCode();
       String amsg = conn.getResponseMessage();
